@@ -13,8 +13,11 @@
 ### 1. Crear el proyecto en Supabase
 
 1. Entrá a [supabase.com](https://supabase.com), creá un proyecto nuevo. Región: la más cercana (São Paulo).
-2. Andá a **SQL Editor**, pegá todo el archivo `supabase/migrations/20261216000000_fase1_interesados.sql` y tocá **Run**.
-   Eso crea las tablas `actividades`, `perfiles` e `interesados`, con sus reglas de seguridad (RLS).
+2. Andá a **SQL Editor** y corré, **uno por uno y en orden**, los archivos de `supabase/migrations/` (pegás todo el archivo y tocás **Run**):
+   1. `20261216000000_fase1_interesados.sql`: crea `actividades`, `perfiles` e `interesados`, con sus reglas de seguridad (RLS).
+   2. `20261216100000_limite_interesados.sql`: límite de envíos del formulario (un mismo celular no se anota dos veces y máximo 30 registros por hora).
+
+   Cada archivo se corre **una sola vez**. Si ya corriste uno, seguí con el siguiente.
 
 ### 2. Crear tu usuario de administrador
 

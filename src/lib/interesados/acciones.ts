@@ -71,11 +71,16 @@ export async function registrarInteresado(
   });
   const { error } = await supabase.from("interesados").insert(resultado.datos);
 
+  // Si el celular ya estaba anotado, la base no da error y la persona ve
+  // el mismo "Listo": así nadie puede averiguar quién está en la lista.
   if (error) {
-    console.error("Error al guardar interesado:", error.code, error.message);
+    const muchos = error.code === "54000";
+    if (!muchos) console.error("Error al guardar interesado:", error.code, error.message);
     return {
       estado: "error",
-      mensaje: "No pudimos guardar tus datos. Probá de nuevo en un rato.",
+      mensaje: muchos
+        ? "Hay muchos registros en este momento. Probá de nuevo en un rato."
+        : "No pudimos guardar tus datos. Probá de nuevo en un rato.",
       errores: {},
       valores: crudo,
     };

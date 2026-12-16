@@ -17,7 +17,7 @@ const PASOS = [
   },
   {
     titulo: "Disfrutás con seguimiento",
-    texto: "Durante la salida, los dos avisan que todo está bien y una persona del equipo está atenta.",
+    texto: "Durante la salida, los dos avisan por WhatsApp que todo está bien y una persona del equipo está atenta.",
   },
 ];
 
@@ -25,10 +25,11 @@ const REGLAS = [
   "Solo mayores de 18 años, de los dos lados.",
   "Nadie sale sin estar verificado en persona por nuestro equipo.",
   "Solo lugares públicos. Nada de casas, hoteles, moteles ni viajes con noche.",
+  "En el piloto, el seguimiento es por WhatsApp: compartís tu ubicación en vivo con el equipo y respondés los mensajes de control.",
   "Al llegar, una foto de los dos (con permiso de ambos) y la ubicación.",
   "Reporte cada 15 minutos la primera hora, y después cada 30 (o cada 15 si preferís).",
-  "Botones de “Todo bien”, “Llamame” y “Emergencia”, con llamada al 110 siempre a mano.",
   "Si alguien no responde, el equipo llama en pocos minutos. Si hace falta, llama al 110.",
+  "Próximamente en la app: botones de “Todo bien”, “Llamame” y “Emergencia”, con llamada al 110 siempre a mano.",
   "El compañero puede decir que no o irse cuando quiera, sin multa ni castigo.",
 ];
 

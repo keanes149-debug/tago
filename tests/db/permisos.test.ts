@@ -164,6 +164,75 @@ describe.skipIf(!hayBase)("permisos de la base de datos (RLS)", () => {
     });
   });
 
+  describe("límite de envíos del formulario", () => {
+    /** Corre en una transacción que se deshace; `fn` puede cambiar de rol. */
+    async function enTransaccion(fn: () => Promise<void>) {
+      await db.query("begin");
+      try {
+        await fn();
+      } finally {
+        await db.query("rollback");
+      }
+    }
+
+    async function contar(celular: string) {
+      await db.query("reset role");
+      const { rows } = await db.query(
+        "select tipo from public.interesados where celular = $1 order by tipo",
+        [celular],
+      );
+      return rows.map((r) => r.tipo);
+    }
+
+    it("si el celular ya está anotado con el mismo tipo, no se guarda de nuevo y no da error", async () => {
+      await enTransaccion(async () => {
+        await db.query("set local role anon");
+        await insertarInteresado(db, { celular: "71111111" });
+        await expect(insertarInteresado(db, { celular: "71111111", zona: "Otra" })).resolves.toBeDefined();
+        expect(await contar("71111111")).toEqual(["cliente"]);
+      });
+    });
+
+    it("el mismo celular se puede anotar como cliente y como compañero", async () => {
+      await enTransaccion(async () => {
+        await db.query("set local role anon");
+        await insertarInteresado(db, { celular: "71111112" });
+        await insertarInteresado(db, { celular: "71111112", tipo: "companero" });
+        expect(await contar("71111112")).toEqual(["cliente", "companero"]);
+      });
+    });
+
+    it("la fecha la pone la base, aunque manden otra", async () => {
+      await enTransaccion(async () => {
+        await db.query("set local role anon");
+        await db.query(
+          `insert into public.interesados
+             (tipo, nombre, celular, actividad, zona, monto_bs, es_mayor_de_edad, acepta_contacto, creado_en)
+           values ('cliente', 'Persona Inventada', '71111113', 'cine', 'Sur', 50, true, true, '2000-01-01')`,
+        );
+        await db.query("reset role");
+        const { rows } = await db.query(
+          "select creado_en > now() - interval '1 minute' as reciente from public.interesados where celular = '71111113'",
+        );
+        expect(rows[0].reciente).toBe(true);
+      });
+    });
+
+    it("después de 30 registros en una hora, rechaza los nuevos", async () => {
+      await enTransaccion(async () => {
+        const { rows } = await db.query(
+          "select count(*)::int as n from public.interesados where creado_en > now() - interval '1 hour'",
+        );
+        for (let i = rows[0].n; i < 30; i++) {
+          await insertarInteresado(db, { celular: `7200${String(i).padStart(4, "0")}` });
+        }
+        await db.query("set local role anon");
+        const error = await insertarInteresado(db, { celular: "72999999" }).catch((e) => e);
+        expect(error?.code).toBe("54000");
+      });
+    });
+  });
+
   describe("usuario con sesión que no es admin", () => {
     it("no puede leer la lista de interesados", async () => {
       await como(db, { rol: "authenticated", id: USUARIA }, async () => {
