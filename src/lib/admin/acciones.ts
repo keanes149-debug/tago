@@ -75,9 +75,11 @@ export async function cambiarEstadoCuenta(_a: EstadoAccion, formData: FormData):
   if (estado.data === "verificado" && formData.get("en_persona") !== "si") {
     return { error: "Confirmá que la verificaste en persona." };
   }
+  // La foto que el admin tenía en pantalla: la base comprueba que sea la actual.
+  const foto = formData.get("foto");
   return llamarComoAdmin(
     "cambiar_verificacion",
-    { p_perfil: perfil.data, p_estado: estado.data },
+    { p_perfil: perfil.data, p_estado: estado.data, p_foto: typeof foto === "string" && foto ? foto : null },
     TEXTOS_ESTADO[estado.data],
   );
 }

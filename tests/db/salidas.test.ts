@@ -369,8 +369,8 @@ describe.skipIf(!hayBase)("planes (salidas) de la Fase 2", () => {
         await responder(COMPA1, id, "aceptada");
         await responder(COMPA2, id, "rechazada");
         await pasarA(db, CLIENTE);
-        const perfiles = await db.query("select id from public.perfiles order by id");
-        expect(perfiles.rows.map((r) => r.id).sort()).toEqual([CLIENTE, COMPA1].sort());
+        const personas = await db.query("select id from public.ver_personas($1)", [[COMPA1, COMPA2]]);
+        expect(personas.rows).toEqual([{ id: COMPA1 }]);
         const respuestas = await db.query("select companero_id, respuesta, precio_hora_bs from public.respuestas_salida");
         expect(respuestas.rows).toEqual([{ companero_id: COMPA1, respuesta: "aceptada", precio_hora_bs: 80 }]);
         const fotos = await db.query("select name from storage.objects order by name");
@@ -388,8 +388,8 @@ describe.skipIf(!hayBase)("planes (salidas) de la Fase 2", () => {
         await elegir(id, COMPA1);
 
         await pasarA(db, COMPA1);
-        const perfiles = await db.query("select id from public.perfiles");
-        expect(perfiles.rows.map((r) => r.id).sort()).toEqual([CLIENTE, COMPA1].sort());
+        const personas = await db.query("select id, nombre_pila from public.ver_personas($1)", [[CLIENTE]]);
+        expect(personas.rows).toEqual([{ id: CLIENTE, nombre_pila: "Clienta" }]);
         const privados = await db.query("select perfil_id from public.datos_privados");
         expect(privados.rows).toEqual([{ perfil_id: COMPA1 }]);
 

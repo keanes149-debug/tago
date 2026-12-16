@@ -120,8 +120,8 @@ function VistaCliente({
                 <BotonAccion
                   accion={elegirCompanero}
                   campos={{ salida: planId, companero: p.id }}
-                  texto={`Elegir a ${p.nombre}`}
-                  pregunta={`¿Elegís a ${p.nombre} para este plan?`}
+                  texto={`Elegir a ${p.nombre_pila}`}
+                  pregunta={`¿Elegís a ${p.nombre_pila} para este plan?`}
                 />
               </div>
             );
@@ -190,12 +190,12 @@ function TarjetaPersona({ persona: p, precio, monto }: { persona: PersonaVisible
     <div className="flex gap-4 rounded-2xl bg-white p-4 shadow-sm">
       {p.fotoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={p.fotoUrl} alt={`Foto de ${p.nombre}`} className="size-24 shrink-0 rounded-2xl object-cover" />
+        <img src={p.fotoUrl} alt={`Foto de ${p.nombre_pila}`} className="size-24 shrink-0 rounded-2xl object-cover" />
       ) : (
         <div className="size-24 shrink-0 rounded-2xl bg-tinta-100" />
       )}
       <div className="min-w-0 text-sm">
-        <p className="text-lg font-bold text-tinta-900">{p.nombre}</p>
+        <p className="text-lg font-bold text-tinta-900">{p.nombre_pila}</p>
         <p className="text-tinta-700">Habla: {p.idiomas.map(nombreIdioma).join(", ")}</p>
         {p.intereses.length > 0 && <p className="text-tinta-700">Le gusta: {p.intereses.join(", ")}</p>}
         {precio !== undefined && (

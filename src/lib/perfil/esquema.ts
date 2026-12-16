@@ -2,6 +2,7 @@ import { z } from "zod";
 import { SLUGS_ACTIVIDADES } from "@/config/actividades";
 import { CODIGOS_IDIOMAS } from "@/config/idiomas";
 import { MONTO_MAX_BS, MONTO_MIN_BS, normalizarCelular } from "@/lib/interesados/esquema";
+import { MENSAJE_SIN_CONTACTO, tieneDatosDeContacto } from "@/lib/textos";
 
 export const MAX_INTERESES = 10;
 export const MAX_LARGO_INTERES = 30;
@@ -38,14 +39,19 @@ export function separarIntereses(valor: string): string[] {
 }
 
 const base = z.object({
-  nombre: texto(2, 80, "Escribí tu nombre."),
+  nombre: texto(2, 80, "Escribí tu nombre.").refine((v) => !tieneDatosDeContacto(v), MENSAJE_SIN_CONTACTO),
   intereses: z
     .string()
     .optional()
     .transform((v) => separarIntereses(v ?? ""))
     .pipe(
       z
-        .array(z.string().max(MAX_LARGO_INTERES, `Cada interés puede tener hasta ${MAX_LARGO_INTERES} letras.`))
+        .array(
+          z
+            .string()
+            .max(MAX_LARGO_INTERES, `Cada interés puede tener hasta ${MAX_LARGO_INTERES} letras.`)
+            .refine((v) => !tieneDatosDeContacto(v), MENSAJE_SIN_CONTACTO),
+        )
         .max(MAX_INTERESES, `Poné hasta ${MAX_INTERESES} intereses.`),
     ),
   idiomas: z
@@ -78,7 +84,10 @@ const companero = base.extend({
         .min(MONTO_MIN_BS, `El mínimo es ${MONTO_MIN_BS} Bs.`)
         .max(MONTO_MAX_BS, `El máximo es ${MONTO_MAX_BS} Bs.`),
     ),
-  horario: texto(3, 200, "Contá cuándo podés (ej. sábados de 14 a 22)."),
+  horario: texto(3, 200, "Contá cuándo podés (ej. sábados de 14 a 22).").refine(
+    (v) => !tieneDatosDeContacto(v),
+    MENSAJE_SIN_CONTACTO,
+  ),
 });
 
 export const esquemaPerfil = z

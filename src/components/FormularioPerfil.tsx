@@ -153,7 +153,7 @@ export function FormularioPerfil({ guardado }: { guardado: ValoresPerfil }) {
         <Error texto={errores.idiomas} />
       </fieldset>
 
-      <Campo id="intereses" etiqueta="Intereses (opcional)" ayuda="Separalos con comas. Ej.: música, fútbol, cine" error={errores.intereses}>
+      <Campo id="intereses" etiqueta="Intereses (opcional)" ayuda="Separalos con comas. Ej.: música, fútbol, cine. Sin teléfonos, enlaces ni redes." error={errores.intereses}>
         <input id="intereses" name="intereses" defaultValue={v("intereses")} maxLength={330} className={input(errores.intereses)} />
       </Campo>
 
@@ -203,7 +203,8 @@ export function FormularioPerfil({ guardado }: { guardado: ValoresPerfil }) {
 
       {guardado.verificado && (
         <p className="rounded-xl bg-sol-100 p-3 text-sm text-tinta-800">
-          Si cambiás tu foto o tu nombre, tu cuenta vuelve a revisión y se cancelan tus planes futuros.
+          Si cambiás tu foto, tu nombre, tus intereses o tu horario, tu cuenta vuelve a revisión y se cancelan tus
+          planes futuros.
         </p>
       )}
 

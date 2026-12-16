@@ -1,5 +1,5 @@
 import "server-only";
-import { COLUMNAS_PERFIL, enlacesFotos, type PerfilFila, sesionActual } from "@/lib/cuenta/datos";
+import { enlacesFotos, sesionActual } from "@/lib/cuenta/datos";
 
 export type EstadoPlan = "solicitada" | "aceptada" | "rechazada" | "cancelada";
 export type EstadoLugar = "pendiente" | "aprobado" | "rechazado";
@@ -26,7 +26,15 @@ export type PlanFila = {
 export const COLUMNAS_PLAN =
   "id, cliente_id, cliente_nombre_pila, actividad, lugar, lugar_detalle, lugar_estado, lugar_marcado, inicio, fin, estado, companero_id, precio_hora_bs, monto_bs, creada_en";
 
-export type PersonaVisible = PerfilFila & { fotoUrl: string | null };
+/** Lo único que un usuario ve de otro: nombre de pila, foto, intereses e idiomas. */
+export type PersonaVisible = {
+  id: string;
+  nombre_pila: string;
+  foto_path: string | null;
+  intereses: string[];
+  idiomas: string[];
+  fotoUrl: string | null;
+};
 
 /** Horas entre inicio y fin (con decimales). */
 export function horasDe(plan: { inicio: string; fin: string }): number {
@@ -76,7 +84,8 @@ export async function obtenerPlan(planId: string) {
 
   const miRespuesta = respuestas?.find((r) => r.companero_id === id)?.respuesta ?? null;
 
-  // Personas que puedo ver en este plan (la base filtra igual).
+  // Personas de este plan. La base decide a quién puedo ver y entrega solo
+  // nombre de pila, foto, intereses e idiomas (función ver_personas).
   const otrosIds = [
     ...(plan.cliente_id === id ? (respuestas ?? []).filter((r) => r.respuesta === "aceptada").map((r) => r.companero_id) : []),
     ...(plan.companero_id && plan.cliente_id === id ? [plan.companero_id] : []),
@@ -84,9 +93,10 @@ export async function obtenerPlan(planId: string) {
   ];
   let personas: PersonaVisible[] = [];
   if (otrosIds.length) {
-    const { data } = await supabase.from("perfiles").select(COLUMNAS_PERFIL).in("id", [...new Set(otrosIds)]).returns<PerfilFila[]>();
-    const fotos = await enlacesFotos(supabase, (data ?? []).map((p) => p.foto_path));
-    personas = (data ?? []).map((p) => ({ ...p, fotoUrl: p.foto_path ? (fotos[p.foto_path] ?? null) : null }));
+    const { data } = await supabase.rpc("ver_personas", { p_ids: [...new Set(otrosIds)] });
+    const filas = (data ?? []) as Omit<PersonaVisible, "fotoUrl">[];
+    const fotos = await enlacesFotos(supabase, filas.map((p) => p.foto_path));
+    personas = filas.map((p) => ({ ...p, fotoUrl: p.foto_path ? (fotos[p.foto_path] ?? null) : null }));
   }
 
   const precios = Object.fromEntries((respuestas ?? []).map((r) => [r.companero_id, r.precio_hora_bs]));

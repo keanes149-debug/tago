@@ -129,6 +129,8 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/admin/cuentas
                     <dd>{priv ? `${priv.emergencia_nombre} · ${priv.emergencia_celular}` : "—"}</dd>
                     <dt className="text-tinta-500">Idiomas</dt>
                     <dd>{perfil.idiomas.map(nombreIdioma).join(", ") || "—"}</dd>
+                    <dt className="text-tinta-500">Intereses</dt>
+                    <dd>{perfil.intereses.join(", ") || "—"}</dd>
                     {perfil.rol === "companero" && (
                       <>
                         <dt className="text-tinta-500">Actividades</dt>
@@ -151,7 +153,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/admin/cuentas
                 {perfil.estado_verificacion !== "verificado" && faltan.length === 0 && (
                   <BotonAccion
                     accion={cambiarEstadoCuenta}
-                    campos={{ perfil: perfil.id, estado: "verificado" }}
+                    campos={{ perfil: perfil.id, estado: "verificado", foto: perfil.foto_path ?? "" }}
                     texto="Marcar verificada"
                     casilla={{
                       nombre: "en_persona",

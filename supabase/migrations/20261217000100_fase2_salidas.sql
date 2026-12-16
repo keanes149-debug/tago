@@ -4,7 +4,10 @@
 -- Cómo funciona:
 -- 1. Un cliente verificado publica un plan: actividad, lugar, inicio y fin.
 --    Motel, hotel, alojamiento o depto se rechazan al instante.
---    "Casa" o "residencial" llegan marcados al admin para revisar.
+--    Casa, residencial, departamento, airbnb, domicilio, cabaña, quinta,
+--    hostal, habitación o condominio llegan marcados al admin para revisar.
+--    Nada de teléfonos, enlaces ni redes en el lugar.
+--    Máximo 3 planes abiertos por cliente, sin cruces de horario entre ellos.
 -- 2. El admin aprueba o rechaza el lugar.
 -- 3. Con el lugar aprobado, lo ven los compañeros verificados de esa
 --    actividad (solo el plan y el nombre de pila del cliente, sin foto).
@@ -12,6 +15,9 @@
 -- 5. El cliente ve el perfil y la foto solo de quienes aceptaron, y elige.
 --    La base revisa otra vez que el compañero siga verificado y libre.
 -- 6. Cualquiera de los dos puede cancelar, sin castigo.
+-- 7. Cuando el plan deja de estar abierto, solo lo ven el cliente, el
+--    compañero elegido y el admin. Los perfiles se dejan de ver 24 horas
+--    después de la hora de fin.
 --
 -- Todos los cambios de estado pasan por UNA función (_cambiar_estado_salida)
 -- que rechaza los saltos no permitidos. Los usuarios no pueden escribir en
@@ -33,7 +39,7 @@ create table public.salidas (
   lugar               text not null check (char_length(btrim(lugar)) between 3 and 120),
   lugar_detalle       text check (lugar_detalle is null or char_length(lugar_detalle) <= 200),
   lugar_estado        public.estado_lugar not null default 'pendiente',
-  -- Palabra que hizo marcar el lugar para revisión ("casa", "residencial").
+  -- Palabra que hizo marcar el lugar para revisión ("casa", "quinta", ...).
   lugar_marcado       text,
   lugar_revisado_por  uuid references public.perfiles (id) on delete set null,
   lugar_revisado_en   timestamptz,
@@ -113,15 +119,18 @@ begin
   select * into s from public.salidas where id = p_salida;
   if not found then return false; end if;
 
-  return s.cliente_id = v_yo
-      or s.companero_id = v_yo
-      or exists (
+  -- El cliente y el compañero elegido lo ven siempre.
+  if s.cliente_id = v_yo or s.companero_id = v_yo then return true; end if;
+
+  -- Los demás compañeros, solo mientras está abierto ("solicitada").
+  if s.estado <> 'solicitada' then return false; end if;
+
+  return exists (
            select 1 from public.respuestas_salida r
            where r.salida_id = s.id and r.companero_id = v_yo
          )
       or (
-           s.estado = 'solicitada'
-           and s.lugar_estado = 'aprobado'
+           s.lugar_estado = 'aprobado'
            and s.inicio > now()
            and exists (select 1 from public.perfiles p where p.id = v_yo and p.rol = 'companero')
            and exists (
@@ -173,9 +182,10 @@ create policy "cancelaciones: solo admin"
   to authenticated
   using ((select public.es_admin()));
 
--- ¿Puede ver este perfil (y su foto)? Ahora incluye los planes:
+-- ¿Puede ver a esta persona (nombre de pila, foto, intereses, idiomas)?
 -- - el cliente ve a los compañeros que aceptaron su plan abierto, y al elegido;
--- - el compañero elegido ve al cliente (y si no le gusta, cancela sin castigo).
+-- - el compañero elegido ve al cliente (y si no le gusta, cancela sin castigo);
+-- - eso se termina 24 horas después de la hora de fin del plan.
 -- Nadie sin verificar ve a otras personas.
 create or replace function public.puede_ver_perfil(p_perfil uuid)
 returns boolean
@@ -204,6 +214,7 @@ begin
       or exists (
            select 1 from public.salidas s
            where s.estado = 'aceptada'
+             and s.fin > now() - interval '24 hours'
              and ((s.cliente_id = v_yo and s.companero_id = p_perfil)
                or (s.companero_id = v_yo and s.cliente_id = p_perfil))
          );
@@ -214,7 +225,7 @@ $$;
 -- Reglas de lugar y horario
 -- ---------------------------------------------------------------
 
--- Devuelve 'prohibido', la palabra a revisar ('casa', 'residencial') o null.
+-- Devuelve 'prohibido', la palabra a revisar ('casa', 'quinta', ...) o null.
 create function public.revisar_texto_lugar(p_texto text)
 returns text
 language plpgsql
@@ -228,7 +239,8 @@ begin
   if v ~ '\m(motel|moteles|hotel|hoteles|alojamiento|alojamientos|depto|deptos)\M' then
     return 'prohibido';
   end if;
-  v_palabra := substring(v from '\m(casa|casas|residencial|residenciales)\M');
+  v_palabra := substring(v from
+    '\m(casa|casas|residencial|residenciales|departamento|departamentos|airbnb|domicilio|domicilios|cabana|cabanas|quinta|quintas|hostal|hostales|habitacion|habitaciones|condominio|condominios)\M');
   return v_palabra;
 end;
 $$;
@@ -367,7 +379,9 @@ begin
   if not public.es_verificado() then
     raise exception 'Tu cuenta tiene que estar verificada para publicar planes.' using errcode = '42501';
   end if;
-  select * into v_perfil from public.perfiles where id = v_yo;
+  -- Se bloquea el perfil del cliente: si manda dos pedidos a la vez, el
+  -- segundo espera al primero y ve el plan que se acaba de crear.
+  select * into v_perfil from public.perfiles where id = v_yo for update;
   if v_perfil.rol is distinct from 'cliente' then
     raise exception 'Solo los clientes publican planes.' using errcode = '42501';
   end if;
@@ -376,6 +390,24 @@ begin
   end if;
 
   perform public.validar_horario(p_inicio, p_fin);
+
+  if public.tiene_datos_de_contacto(p_lugar) or public.tiene_datos_de_contacto(p_lugar_detalle) then
+    raise exception 'El lugar no puede tener teléfonos, enlaces ni redes sociales.' using errcode = '23514';
+  end if;
+
+  if (select count(*) from public.salidas
+       where cliente_id = v_yo and estado = 'solicitada' and inicio > now()) >= 3 then
+    raise exception 'Podés tener hasta 3 planes abiertos a la vez.' using errcode = '23514';
+  end if;
+
+  if exists (
+       select 1 from public.salidas
+       where cliente_id = v_yo
+         and (estado = 'aceptada' or (estado = 'solicitada' and inicio > now()))
+         and tstzrange(inicio, fin) && tstzrange(p_inicio, p_fin)
+     ) then
+    raise exception 'Ya tenés otro plan que se cruza con ese horario.' using errcode = '23514';
+  end if;
 
   v_revision := public.revisar_texto_lugar(coalesce(p_lugar, '') || ' ' || coalesce(p_lugar_detalle, ''));
   if v_revision = 'prohibido' then

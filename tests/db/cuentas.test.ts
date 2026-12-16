@@ -110,7 +110,7 @@ describe.skipIf(!hayBase)("cuentas, perfiles y verificación (Fase 2)", () => {
 
     it("el admin lo cambia (solo entre cliente y compañero) y la cuenta vuelve a pendiente", async () => {
       await como(db, { rol: "authenticated", id: ADMIN }, async () => {
-        await db.query("select public.cambiar_verificacion($1, 'verificado')", [COMPA]);
+        await db.query("select public.cambiar_verificacion($1, 'verificado', (select foto_path from public.perfiles where id = $1))", [COMPA]);
         await db.query("select public.cambiar_rol($1, 'cliente')", [COMPA]);
         const { rows } = await db.query(
           "select rol, estado_verificacion from public.perfiles where id = $1",
@@ -145,7 +145,7 @@ describe.skipIf(!hayBase)("cuentas, perfiles y verificación (Fase 2)", () => {
         await noLogra(db, "update public.perfiles set estado_verificacion = 'verificado' where id = $1", [CLIENTA]);
         await noLogra(db, "update public.perfiles set verificado_por = $1 where id = $1", [CLIENTA]);
         expect(
-          await codigoDeError(db, "select public.cambiar_verificacion($1, 'verificado')", [CLIENTA]),
+          await codigoDeError(db, "select public.cambiar_verificacion($1, 'verificado', (select foto_path from public.perfiles where id = $1))", [CLIENTA]),
         ).toBe("42501");
       });
     });
@@ -261,11 +261,11 @@ describe.skipIf(!hayBase)("cuentas, perfiles y verificación (Fase 2)", () => {
 
   // Ajuste 1: foto o nombre -> pendiente; celular -> aviso al admin.
   describe("cambios después de verificar", () => {
-    it("si cambia la foto, vuelve a pendiente (cambiar intereses no)", async () => {
+    it("si cambia la foto, vuelve a pendiente (cambiar idiomas no)", async () => {
       await como(db, { rol: "authenticated", id: ADMIN }, async () => {
-        await db.query("select public.cambiar_verificacion($1, 'verificado')", [COMPA]);
+        await db.query("select public.cambiar_verificacion($1, 'verificado', (select foto_path from public.perfiles where id = $1))", [COMPA]);
         await pasarA(db, COMPA);
-        await db.query("update public.perfiles set intereses = '{cine}' where id = $1", [COMPA]);
+        await db.query("update public.perfiles set idiomas = '{es,en}' where id = $1", [COMPA]);
         let { rows } = await db.query("select estado_verificacion from public.perfiles where id = $1", [COMPA]);
         expect(rows[0].estado_verificacion).toBe("verificado");
 
@@ -280,7 +280,7 @@ describe.skipIf(!hayBase)("cuentas, perfiles y verificación (Fase 2)", () => {
 
     it("si cambia el nombre, vuelve a pendiente", async () => {
       await como(db, { rol: "authenticated", id: ADMIN }, async () => {
-        await db.query("select public.cambiar_verificacion($1, 'verificado')", [COMPA]);
+        await db.query("select public.cambiar_verificacion($1, 'verificado', (select foto_path from public.perfiles where id = $1))", [COMPA]);
         await pasarA(db, COMPA);
         await db.query("update public.perfiles set nombre = 'Otro Nombre' where id = $1", [COMPA]);
         const { rows } = await db.query("select estado_verificacion from public.perfiles where id = $1", [COMPA]);
@@ -315,7 +315,7 @@ describe.skipIf(!hayBase)("cuentas, perfiles y verificación (Fase 2)", () => {
   describe("verificación en persona", () => {
     it("el admin no puede verificar un perfil incompleto", async () => {
       await como(db, { rol: "authenticated", id: ADMIN }, async () => {
-        expect(await codigoDeError(db, "select public.cambiar_verificacion($1, 'verificado')", [INCOMPLETO])).toBe(
+        expect(await codigoDeError(db, "select public.cambiar_verificacion($1, 'verificado', (select foto_path from public.perfiles where id = $1))", [INCOMPLETO])).toBe(
           "23514",
         );
       });
@@ -329,7 +329,7 @@ describe.skipIf(!hayBase)("cuentas, perfiles y verificación (Fase 2)", () => {
 
     it("verifica un perfil completo y guarda solo quién y cuándo", async () => {
       await como(db, { rol: "authenticated", id: ADMIN }, async () => {
-        await db.query("select public.cambiar_verificacion($1, 'verificado')", [COMPA]);
+        await db.query("select public.cambiar_verificacion($1, 'verificado', (select foto_path from public.perfiles where id = $1))", [COMPA]);
         const { rows } = await db.query(
           "select estado_verificacion, verificado_por, verificado_en from public.perfiles where id = $1",
           [COMPA],
@@ -347,7 +347,7 @@ describe.skipIf(!hayBase)("cuentas, perfiles y verificación (Fase 2)", () => {
 
     it("puede suspender una cuenta, que deja de estar verificada", async () => {
       await como(db, { rol: "authenticated", id: ADMIN }, async () => {
-        await db.query("select public.cambiar_verificacion($1, 'verificado')", [COMPA]);
+        await db.query("select public.cambiar_verificacion($1, 'verificado', (select foto_path from public.perfiles where id = $1))", [COMPA]);
         await db.query("select public.cambiar_verificacion($1, 'suspendido')", [COMPA]);
         await pasarA(db, COMPA);
         expect((await db.query("select public.es_verificado() as v")).rows[0].v).toBe(false);

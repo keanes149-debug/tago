@@ -6,8 +6,13 @@
 -- - El rol (cliente o compañero) se elige una sola vez. Después solo lo
 --   cambia el admin. Nadie se hace admin desde la app.
 -- - Nadie se verifica solo. Solo el admin verifica, y solo perfiles completos.
--- - Si alguien verificado cambia su foto o su nombre, vuelve a "pendiente".
+-- - Si alguien verificado cambia su foto, nombre, intereses u horario,
+--   vuelve a "pendiente".
+-- - Nombre, intereses y horario no pueden tener teléfonos, enlaces ni redes.
+-- - Entre usuarios se ve solo el nombre de pila (función ver_personas).
+--   La tabla perfiles solo le entrega a cada uno SU fila (y todo al admin).
 -- - Si alguien cambia su celular, el admin recibe un aviso.
+-- - Al verificar, la foto tiene que ser la misma que vio el admin.
 -- - Las fotos son privadas. Solo el servidor las sube (para borrarles
 --   la ubicación escondida). Las ve quien puede ver el perfil.
 
@@ -24,6 +29,39 @@ set search_path = ''
 as $$
   select coalesce(bool_and(char_length(btrim(x)) between 1 and maximo), true)
   from unnest(lista) as x;
+$$;
+
+-- ¿El texto trae un teléfono, un enlace o una red social?
+-- Así nadie se pasa el contacto por fuera del equipo. La misma regla está
+-- en la app (src/lib/textos.ts) para mostrar el error antes.
+create function public.tiene_datos_de_contacto(p_texto text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_texto is not null and (
+       -- 7 o más dígitos seguidos, aunque estén separados por espacios, puntos o guiones
+       regexp_replace(p_texto, '[[:space:].()/+-]', '', 'g') ~ '[0-9]{7,}'
+       -- enlaces
+    or lower(p_texto) ~ '(https?://|www\.|wa\.me|t\.me|bit\.ly)'
+    or lower(p_texto) ~ '[a-z0-9-]+\.(com|net|org|bo|me|io|app|link|ly|co|info|xyz|gg|tv)\M'
+       -- usuarios de redes (@algo) y nombres de redes o apps de mensajes
+    or p_texto ~ '@[A-Za-z0-9_.]{2,}'
+    or translate(lower(p_texto), 'áéíóúü', 'aeiouu')
+         ~ '\m(instagram|insta|ig|tiktok|facebook|face|fb|whatsapp|wsp|wpp|wasap|guasap|telegram|snapchat|snap|onlyfans|twitter|threads)\M'
+  );
+$$;
+
+-- ¿Algún texto de la lista trae datos de contacto?
+create function public.lista_tiene_datos_de_contacto(p_lista text[])
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(bool_or(public.tiene_datos_de_contacto(x)), false)
+  from unnest(p_lista) as x;
 $$;
 
 -- ---------------------------------------------------------------
@@ -61,7 +99,12 @@ alter table public.perfiles
     idiomas <@ array['es', 'en', 'pt', 'qu', 'gn', 'ay', 'fr', 'de', 'it']
   ),
   add constraint perfiles_precio check (precio_hora_bs is null or precio_hora_bs between 10 and 5000),
-  add constraint perfiles_horario check (horario is null or char_length(horario) <= 200);
+  add constraint perfiles_horario check (horario is null or char_length(horario) <= 200),
+  add constraint perfiles_sin_contacto check (
+    not public.tiene_datos_de_contacto(nombre)
+    and not public.tiene_datos_de_contacto(horario)
+    and not public.lista_tiene_datos_de_contacto(intereses)
+  );
 
 -- Los admins que ya existen quedan verificados.
 update public.perfiles
@@ -104,12 +147,14 @@ begin
     end if;
   end if;
 
-  -- Si cambia lo que el admin comprobó en persona, hay que verificar de nuevo.
+  -- Si cambia lo que el admin revisó, hay que verificar de nuevo.
   if old.estado_verificacion = 'verificado'
      and new.estado_verificacion = 'verificado'
      and old.rol is distinct from 'admin'
      and (new.foto_path is distinct from old.foto_path
-          or new.nombre is distinct from old.nombre) then
+          or new.nombre is distinct from old.nombre
+          or new.intereses is distinct from old.intereses
+          or new.horario is distinct from old.horario) then
     new.estado_verificacion := 'pendiente';
     new.verificado_por := null;
     new.verificado_en := null;
@@ -152,8 +197,9 @@ create trigger crear_perfil_nuevo
   for each row execute function public.crear_perfil_nuevo();
 
 -- ---------------------------------------------------------------
--- ¿Quién puede ver un perfil? Por ahora: la persona y el admin.
--- La migración de planes amplía esto (cliente y compañero de un plan).
+-- ¿Quién puede ver a una persona (su nombre de pila, foto, intereses e
+-- idiomas)? Por ahora: ella misma y el admin. La migración de planes amplía
+-- esto (cliente y compañero de un plan).
 -- ---------------------------------------------------------------
 create function public.puede_ver_perfil(p_perfil uuid)
 returns boolean
@@ -169,12 +215,33 @@ $$;
 revoke all on function public.puede_ver_perfil(uuid) from public;
 grant execute on function public.puede_ver_perfil(uuid) to authenticated;
 
-drop policy "perfiles: ver el propio o ser admin" on public.perfiles;
+-- La tabla perfiles sigue entregando solo la fila propia (o todas al admin):
+-- la política "perfiles: ver el propio o ser admin" de la Fase 1 queda igual.
+-- Entre usuarios se usa esta función, que entrega solo lo que se puede ver:
+-- nombre de pila, foto, intereses e idiomas. Nada de nombre completo,
+-- horario, quién verificó ni pedido de borrado.
+create function public.ver_personas(p_ids uuid[])
+returns table (
+  id uuid,
+  nombre_pila text,
+  foto_path text,
+  intereses text[],
+  idiomas text[]
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p.id, split_part(btrim(p.nombre), ' ', 1), p.foto_path, p.intereses, p.idiomas
+  from public.perfiles p
+  where p.id = any(p_ids)
+    and p.id <> (select auth.uid())
+    and public.puede_ver_perfil(p.id);
+$$;
 
-create policy "perfiles: ver los que corresponde"
-  on public.perfiles for select
-  to authenticated
-  using ((select public.puede_ver_perfil(id)));
+revoke all on function public.ver_personas(uuid[]) from public;
+grant execute on function public.ver_personas(uuid[]) to authenticated;
 
 -- ---------------------------------------------------------------
 -- Actividades de cada compañero
@@ -333,9 +400,13 @@ grant execute on function public.es_verificado() to authenticated;
 
 -- Única forma de cambiar el estado de una cuenta: verificar, rechazar,
 -- suspender o volver a pendiente. Guarda quién y cuándo.
+-- p_foto: la foto que el admin tenía en pantalla. Para verificar tiene que
+-- ser exactamente la foto actual (si la persona la cambió mientras tanto,
+-- no se verifica).
 create function public.cambiar_verificacion(
   p_perfil uuid,
-  p_estado public.estado_verificacion
+  p_estado public.estado_verificacion,
+  p_foto text default null
 )
 returns void
 language plpgsql
@@ -378,6 +449,11 @@ begin
       using errcode = '23514';
   end if;
 
+  if p_estado = 'verificado' and p_foto is distinct from v_perfil.foto_path then
+    raise exception 'La foto cambió desde que la abriste. Recargá la página y mirala de nuevo.'
+      using errcode = 'TG003';
+  end if;
+
   update public.perfiles
      set estado_verificacion = p_estado,
          verificado_por = case when p_estado = 'pendiente' then null else (select auth.uid()) end,
@@ -386,8 +462,8 @@ begin
 end;
 $$;
 
-revoke all on function public.cambiar_verificacion(uuid, public.estado_verificacion) from public;
-grant execute on function public.cambiar_verificacion(uuid, public.estado_verificacion) to authenticated;
+revoke all on function public.cambiar_verificacion(uuid, public.estado_verificacion, text) from public;
+grant execute on function public.cambiar_verificacion(uuid, public.estado_verificacion, text) to authenticated;
 
 -- El admin cambia el rol de alguien (solo entre cliente y compañero).
 -- Si estaba verificado, vuelve a pendiente: hay que verificar de nuevo.

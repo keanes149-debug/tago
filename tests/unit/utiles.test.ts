@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { destinoSeguro } from "@/lib/auth/destino";
 import { appQueEnvuelve, enlaceAbrirEnNavegador, esAndroid } from "@/lib/navegador";
+import { validarPerfil } from "@/lib/perfil/esquema";
 import { esJpeg, quitarMetadatosJpeg } from "@/lib/perfil/metadatos";
+import { tieneDatosDeContacto } from "@/lib/textos";
 import { convertirHorario, sumarDias, validarPlan } from "@/lib/planes/esquema";
 import { etiquetaPlan } from "@/lib/planes/estado";
 
@@ -188,5 +190,80 @@ describe("etiquetaPlan (qué ve cada uno)", () => {
     const aceptado = { ...base, estado: "aceptada" as const, companero_id: "otro" };
     expect(etiquetaPlan(aceptado, "compa", "aceptada").texto).toBe("El cliente eligió a otra persona");
     expect(etiquetaPlan(aceptado, "otro", "aceptada").texto).toBe("Plan confirmado");
+  });
+});
+
+// ---------------------------------------------------------------
+// Teléfonos, enlaces y redes en los textos (revisión, punto 1)
+// ---------------------------------------------------------------
+describe("tieneDatosDeContacto", () => {
+  it.each([
+    "Estadio Tahuichi Aguilera",
+    "Calle 21 de Mayo 1556",
+    "música, fútbol",
+    "Sábados de 14 a 22",
+    "Av. Banzer, 4to anillo",
+    "Salón Los Jardines, km 9",
+  ])("deja pasar: %s", (t) => {
+    expect(tieneDatosDeContacto(t)).toBe(false);
+  });
+
+  it.each([
+    "71234567",
+    "7 123 4567",
+    "7-123-45-67",
+    "+591 71234567",
+    "www.algo.com",
+    "https://algo.bo/x",
+    "wa.me/59171234567",
+    "juanito.com",
+    "@juan_99",
+    "juan@correo.test",
+    "mi insta",
+    "pasame tu WhatsApp",
+    "TikTok de baile",
+  ])("rechaza: %s", (t) => {
+    expect(tieneDatosDeContacto(t)).toBe(true);
+  });
+});
+
+describe("validarPerfil y validarPlan rechazan datos de contacto", () => {
+  it("en nombre, intereses y horario", () => {
+    const companero = {
+      rol: "companero",
+      nombre: "Persona 71234567",
+      intereses: "cine, @usuario",
+      idiomas: ["es"],
+      celular: "71234567",
+      emergencia_nombre: "Contacto Inventado",
+      emergencia_celular: "33456789",
+      mayor_de_edad: "si",
+      actividades: ["cine"],
+      precio_hora_bs: "80",
+      horario: "escribime por wsp",
+    };
+    const r = validarPerfil(companero);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.errores.nombre).toMatch(/teléfonos/);
+      expect(r.errores.intereses).toMatch(/teléfonos/);
+      expect(r.errores.horario).toMatch(/teléfonos/);
+    }
+  });
+
+  it("en lugar y detalle del plan", () => {
+    const r = validarPlan({
+      actividad: "cine",
+      lugar: "Cine Center, www.cine.bo",
+      lugar_detalle: "llamame 7 123 4567",
+      fecha: "2026-12-20",
+      desde: "15:00",
+      hasta: "17:00",
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.errores.lugar).toBeDefined();
+      expect(r.errores.lugar_detalle).toBeDefined();
+    }
   });
 });

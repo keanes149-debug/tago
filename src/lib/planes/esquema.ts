@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SLUGS_ACTIVIDADES } from "@/config/actividades";
+import { MENSAJE_SIN_CONTACTO, tieneDatosDeContacto } from "@/lib/textos";
 
 // Bolivia está siempre en UTC-4 (no cambia la hora en verano).
 const DESFASE_BOLIVIA = "-04:00";
@@ -32,12 +33,14 @@ export const esquemaPlan = z
     lugar: z
       .string({ error: "Escribí el lugar." })
       .transform((v) => v.trim().replace(/\s+/g, " "))
-      .pipe(z.string().min(3, "Escribí el lugar.").max(120, "Máximo 120 caracteres.")),
+      .pipe(z.string().min(3, "Escribí el lugar.").max(120, "Máximo 120 caracteres."))
+      .refine((v) => !tieneDatosDeContacto(v), MENSAJE_SIN_CONTACTO),
     lugar_detalle: z
       .string()
       .optional()
       .transform((v) => (v ?? "").trim().replace(/\s+/g, " "))
-      .pipe(z.string().max(200, "Máximo 200 caracteres.")),
+      .pipe(z.string().max(200, "Máximo 200 caracteres."))
+      .refine((v) => !tieneDatosDeContacto(v), MENSAJE_SIN_CONTACTO),
     fecha: z.string({ error: "Elegí la fecha." }).regex(/^\d{4}-\d{2}-\d{2}$/, "Elegí la fecha."),
     desde: hora,
     hasta: hora,
