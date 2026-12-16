@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client, type PoolClient } from "pg";
+import { expect } from "vitest";
 
 // Las pruebas de base de datos borran y recrean todo. Por seguridad,
 // solo corren contra una base cuyo nombre diga "prueba" o "test".
@@ -24,6 +25,7 @@ export async function recrearBase(): Promise<void> {
     await cliente.query(`
       drop schema if exists public cascade;
       drop schema if exists auth cascade;
+      drop schema if exists storage cascade;
       create schema public;
     `);
     await cliente.query(
@@ -63,4 +65,65 @@ export async function como<T>(
   } finally {
     await cliente.query("rollback");
   }
+}
+
+/**
+ * Pasa si la operación no cambió nada: o la base la rechazó por falta de
+ * permiso, o las reglas RLS dejaron 0 filas. Usa un savepoint para que la
+ * transacción siga sirviendo después de un error.
+ */
+export async function noLogra(db: Client, sql: string, params: unknown[] = []) {
+  await db.query("savepoint intento");
+  try {
+    const r = await db.query(sql, params);
+    expect(r.rowCount).toBe(0);
+  } catch (e) {
+    // 42501 = sin permiso (grant, regla RLS o protección de la base).
+    expect((e as { code?: string }).code).toBe("42501");
+  } finally {
+    await db.query("rollback to savepoint intento");
+  }
+}
+
+/** Pasa si la consulta no devuelve nada: permiso denegado o 0 filas. */
+export async function noVe(db: Client, sql: string) {
+  await db.query("savepoint lectura");
+  try {
+    const { rows } = await db.query(sql);
+    expect(rows).toEqual([]);
+  } catch (e) {
+    expect((e as { code?: string }).code).toBe("42501");
+  } finally {
+    await db.query("rollback to savepoint lectura");
+  }
+}
+
+/** Dentro de una prueba, cambia qué usuario está haciendo las consultas. */
+export async function pasarA(db: Client, id: string) {
+  await db.query("select set_config('request.jwt.claims', $1, true)", [
+    JSON.stringify({ role: "authenticated", sub: id }),
+  ]);
+}
+
+/** Corre la consulta y devuelve el código de error (o undefined si anduvo). */
+export async function codigoDeError(
+  db: Client,
+  sql: string,
+  params: unknown[] = [],
+): Promise<string | undefined> {
+  await db.query("savepoint error_esperado");
+  try {
+    await db.query(sql, params);
+    return undefined;
+  } catch (e) {
+    return (e as { code?: string }).code;
+  } finally {
+    await db.query("rollback to savepoint error_esperado");
+  }
+}
+
+/** Fecha y hora de Bolivia (UTC-4, sin horario de verano) dentro de `dias` días. */
+export function horaBolivia(dias: number, hora: string): string {
+  const fecha = new Date(Date.now() - 4 * 3600_000 + dias * 86_400_000);
+  return `${fecha.toISOString().slice(0, 10)}T${hora}:00-04:00`;
 }

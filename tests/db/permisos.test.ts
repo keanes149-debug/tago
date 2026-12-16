@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ACTIVIDADES } from "@/config/actividades";
-import { como, recrearBase, URL_PRUEBAS, urlSegura } from "./preparar";
+import { como, noLogra, noVe, recrearBase, URL_PRUEBAS, urlSegura } from "./preparar";
 
 // Datos inventados. Nunca personas reales.
 const ADMIN = randomUUID();
@@ -30,36 +30,6 @@ function insertarInteresado(db: Client, cambios: Partial<typeof interesadoValido
   );
 }
 
-/**
- * Pasa si la operación no cambió nada: o la base la rechazó por falta de
- * permiso, o las reglas RLS dejaron 0 filas. Usa un savepoint para que la
- * transacción siga sirviendo después de un error.
- */
-async function noLogra(db: Client, sql: string, params: unknown[] = []) {
-  await db.query("savepoint intento");
-  try {
-    const r = await db.query(sql, params);
-    expect(r.rowCount).toBe(0);
-  } catch (e) {
-    expect(String(e)).toMatch(/permission denied|row-level security/);
-  } finally {
-    await db.query("rollback to savepoint intento");
-  }
-}
-
-/** Pasa si la consulta no devuelve nada: permiso denegado o 0 filas. */
-async function noVe(db: Client, sql: string) {
-  await db.query("savepoint lectura");
-  try {
-    const { rows } = await db.query(sql);
-    expect(rows).toEqual([]);
-  } catch (e) {
-    expect(String(e)).toMatch(/permission denied/);
-  } finally {
-    await db.query("rollback to savepoint lectura");
-  }
-}
-
 const hayBase = Boolean(URL_PRUEBAS && urlSegura(URL_PRUEBAS));
 
 describe.skipIf(!hayBase)("permisos de la base de datos (RLS)", () => {
@@ -79,7 +49,8 @@ describe.skipIf(!hayBase)("permisos de la base de datos (RLS)", () => {
       `insert into public.perfiles (id, nombre, rol) values
          ($1, 'Admin Inventado', 'admin'),
          ($2, 'Usuaria Inventada', 'cliente'),
-         ($3, 'Otro Inventado', 'companero')`,
+         ($3, 'Otro Inventado', 'companero')
+       on conflict (id) do update set nombre = excluded.nombre, rol = excluded.rol`,
       [ADMIN, USUARIA, OTRO],
     );
     await insertarInteresado(db, { nombre: "Ya Anotado", celular: "60000002" });
