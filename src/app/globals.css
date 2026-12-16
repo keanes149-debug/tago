@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+/* Verde y blanco, como la bandera de Santa Cruz. Sin rosas ni corazones. */
+@theme {
+  --color-verde-50: #effaf3;
+  --color-verde-100: #d8f3e2;
+  --color-verde-200: #b3e6c8;
+  --color-verde-600: #198754;
+  --color-verde-700: #146c43;
+  --color-verde-800: #0f5132;
+  --color-verde-900: #0a3622;
+
+  --color-sol-100: #fff3cd;
+  --color-sol-400: #ffc107;
+  --color-sol-500: #e0a800;
+
+  --color-tinta-100: #f1f3f5;
+  --color-tinta-300: #ced4da;
+  --color-tinta-400: #adb5bd;
+  --color-tinta-500: #6c757d;
+  --color-tinta-600: #495057;
+  --color-tinta-700: #343a40;
+  --color-tinta-800: #212529;
+  --color-tinta-900: #121416;
+
+  /* Fuentes del sistema: no se descarga nada extra con datos móviles. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: #fff;
+  color: var(--color-tinta-800);
+}
