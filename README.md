@@ -1,12 +1,19 @@
 # Tago · piloto
 
-"Sumate al plan." Landing y lista de interesados (Fase 1). Las reglas del proyecto están en [CLAUDE.md](CLAUDE.md).
+"Sumate al plan." Las reglas del proyecto están en [CLAUDE.md](CLAUDE.md).
 
 ## Qué hay en la Fase 1
 
 - `/` — landing: qué es, cómo funciona, actividades, reglas de seguridad y el formulario con dos pestañas ("Quiero ir acompañado" / "Quiero acompañar").
 - `/admin/ingresar` — ingreso del administrador (correo y contraseña de Supabase).
 - `/admin` — lista de interesados, con filtro y botones de WhatsApp y llamada. Solo la ve un administrador.
+
+## Qué hay en la Fase 2 (rama `fase-2`)
+
+- `/ingresar` — entrar con Google. Si la página está abierta dentro de Instagram, TikTok o Facebook, muestra "Abrir en el navegador".
+- `/cuenta` — estado de la cuenta, planes y resumen del perfil. `/cuenta/perfil` — completar o editar el perfil.
+- `/planes/nuevo` y `/planes/[id]` — publicar un plan, aceptar o rechazar, elegir y cancelar.
+- `/admin/cuentas`, `/admin/planes`, `/admin/avisos` — verificar en persona, suspender, aprobar lugares y coordinar.
 
 ## Pasos que tenés que hacer a mano (una sola vez)
 
@@ -59,13 +66,43 @@ Abrí http://localhost:3000. Para probar desde tu celular, publicalo (paso 5) o 
 
 Desde tu celular, llená el formulario y cronometrá (tiene que tardar menos de un minuto). Después entrá a `/admin` y confirmá que aparece.
 
+## Activar la Fase 2 (solo cuando la apruebes)
+
+Nada de esto está hecho todavía en la base real. Hacelo en este orden:
+
+1. **Respaldo:** en Supabase, **Database → Backups** (o exportá las tablas desde **Table Editor**). Las migraciones cambian la tabla `perfiles`.
+2. **Cron (vence planes solo):** en Supabase, **Integrations → Cron** (o **Database → Extensions**, buscá `pg_cron`) y activalo.
+3. **Migraciones:** en **SQL Editor**, corré en orden (una sola vez cada una):
+   1. `20261217000000_fase2_cuentas.sql`
+   2. `20261217000100_fase2_salidas.sql`
+
+   Si al correr la segunda dice "pg_cron no está disponible", activá el cron (paso 2) y corré esto aparte:
+
+   ```sql
+   select cron.schedule('tago-vencer-salidas', '* * * * *', 'select public.vencer_salidas()');
+   ```
+4. **Credenciales de Google:**
+   1. En [console.cloud.google.com](https://console.cloud.google.com) creá un proyecto (por ejemplo "tago-piloto").
+   2. **APIs y servicios → Pantalla de consentimiento de OAuth**: tipo **Externo**, nombre de la app y tu correo. Cuando esté lista, tocá **Publicar app** (solo pedimos nombre y correo, Google no exige revisión para eso).
+   3. **Credenciales → Crear credenciales → ID de cliente de OAuth → Aplicación web**. En **URI de redireccionamiento autorizados** pegá la "Callback URL" que muestra Supabase en **Authentication → Sign In / Providers → Google** (se ve así: `https://TU-PROYECTO.supabase.co/auth/v1/callback`).
+   4. Copiá el **ID de cliente** y el **Secreto**, pegalos en Supabase en ese mismo lugar (Google) y activalo.
+5. **Direcciones permitidas:** en Supabase, **Authentication → URL Configuration**:
+   - **Site URL:** `https://tago-seven.vercel.app`
+   - **Redirect URLs:** agregá `https://tago-seven.vercel.app/**` y `http://localhost:3000/**`
+6. **Registro abierto:** en **Authentication → Sign In / Providers**, volvé a prender **Allow new users to sign up**. Las cuentas nuevas quedan sin verificar y no pueden ver ni hacer nada hasta que las verifiques.
+7. **Clave secreta (para subir fotos):** en Supabase, **Project Settings → API Keys → Secret keys**, copiala. En Vercel, **Settings → Environment Variables**, agregá `SUPABASE_SECRET_KEY` con ese valor (sin `NEXT_PUBLIC_`). En tu compu va en `.env.local`.
+8. **Unir la rama** `fase-2` a la principal y que Vercel publique (o tocá **Redeploy**).
+9. **Probar tu ingreso con Google** en `/admin/ingresar`, con el mismo Gmail de tu usuario admin: Supabase lo une a tu cuenta y seguís siendo admin. Cuando funcione, apagamos el ingreso con correo y contraseña (**Authentication → Sign In / Providers → Email**) y saco ese formulario.
+
+Mientras tanto: Vercel arma una vista previa de la rama `fase-2` que usa tu base real. Como la base todavía no tiene las tablas nuevas, esas pantallas van a mostrar errores; no rompen nada.
+
 ## Pruebas
 
 ```bash
 npm test
 ```
 
-Corre las pruebas del formulario. Las pruebas de permisos de la base (que un visitante o un usuario común no pueden leer la lista) necesitan un Postgres de pruebas en `TEST_DATABASE_URL`; en GitHub corren solas en cada push (`.github/workflows/pruebas.yml`). Por seguridad, solo corren si el nombre de la base dice "prueba" o "test", porque la borran y la recrean.
+Corre las pruebas de formularios, fotos y horarios. Las pruebas de permisos de la base (quién ve y quién puede hacer qué, estados de los planes, cancelaciones) necesitan un Postgres de pruebas en `TEST_DATABASE_URL`; en GitHub corren solas en cada push (`.github/workflows/pruebas.yml`). Por seguridad, solo corren si el nombre de la base dice "prueba" o "test", porque la borran y la recrean.
 
 ## Dónde cambiar cosas
 

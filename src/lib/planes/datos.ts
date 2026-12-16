@@ -90,5 +90,10 @@ export async function obtenerPlan(planId: string) {
   }
 
   const precios = Object.fromEntries((respuestas ?? []).map((r) => [r.companero_id, r.precio_hora_bs]));
+  // El compañero que todavía no respondió ve el monto con su precio actual.
+  if (plan.cliente_id !== id && precios[id] === undefined) {
+    const { data: yo } = await supabase.from("perfiles").select("precio_hora_bs").eq("id", id).single<{ precio_hora_bs: number | null }>();
+    if (yo?.precio_hora_bs) precios[id] = yo.precio_hora_bs;
+  }
   return { id, plan, miRespuesta, personas, precios } as const;
 }

@@ -120,8 +120,8 @@ function VistaCliente({
                 <BotonAccion
                   accion={elegirCompanero}
                   campos={{ salida: planId, companero: p.id }}
-                  texto={`Elegir a ${p.nombre.split(" ")[0]}`}
-                  pregunta={`¿Elegís a ${p.nombre.split(" ")[0]} para este plan?`}
+                  texto={`Elegir a ${p.nombre}`}
+                  pregunta={`¿Elegís a ${p.nombre} para este plan?`}
                 />
               </div>
             );
