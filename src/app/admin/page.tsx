@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { nombreActividad } from "@/config/actividades";
 import { marca } from "@/config/marca";
-import { salir } from "@/lib/admin/acciones";
+import { EncabezadoAdmin, SinAcceso } from "@/components/admin/Encabezado";
 import { exigirAdmin } from "@/lib/admin/sesion";
 
 type Fila = {
@@ -44,29 +44,7 @@ export default function PaginaAdmin({ searchParams }: PageProps<"/admin">) {
 async function Panel({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
   const sesion = await exigirAdmin();
 
-  if (sesion.estado === "sin_configurar") {
-    return (
-      <div className="rounded-2xl bg-white p-6">
-        <h1 className="text-xl font-bold">Falta configurar Supabase</h1>
-        <p className="mt-2 text-tinta-600">
-          Completá NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (ver README).
-        </p>
-      </div>
-    );
-  }
-
-  if (sesion.estado === "sin_permiso") {
-    return (
-      <div className="rounded-2xl bg-white p-6">
-        <h1 className="text-xl font-bold">Sin permiso</h1>
-        <p className="mt-2 text-tinta-600">
-          La cuenta {sesion.correo} no es de administrador. Pedile a quien maneja {marca.nombre}{" "}
-          que te dé permiso.
-        </p>
-        <BotonSalir />
-      </div>
-    );
-  }
+  if (sesion.estado !== "admin") return <SinAcceso sesion={sesion} />;
 
   const { supabase } = sesion;
 
@@ -83,13 +61,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/admin">["sear
 
   return (
     <>
-      <header className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-bold text-verde-700">{marca.nombre} · Admin</p>
-          <h1 className="text-2xl font-extrabold text-tinta-900">Interesados</h1>
-        </div>
-        <BotonSalir />
-      </header>
+      <EncabezadoAdmin titulo="Interesados" actual="/admin" sesion={sesion} />
 
       <nav className="mt-4 flex gap-2 overflow-x-auto" aria-label="Filtrar">
         {FILTROS.map((f) => (
@@ -173,15 +145,5 @@ function Tarjeta({ persona: p }: { persona: Fila }) {
         </a>
       </div>
     </li>
-  );
-}
-
-function BotonSalir() {
-  return (
-    <form action={salir}>
-      <button type="submit" className="mt-2 rounded-xl border border-tinta-300 bg-white px-4 py-2 text-sm font-semibold">
-        Salir
-      </button>
-    </form>
   );
 }

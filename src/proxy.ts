@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Renueva la sesión de Supabase en las páginas del administrador.
+// Renueva la sesión de Supabase en las páginas con inicio de sesión.
 // No decide permisos: eso lo hacen la página y las reglas RLS.
 export async function proxy(request: NextRequest) {
   let respuesta = NextResponse.next({ request });
@@ -31,5 +31,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/cuenta/:path*", "/planes/:path*", "/ingresar", "/auth/:path*"],
 };

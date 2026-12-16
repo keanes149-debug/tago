@@ -1,0 +1,192 @@
+import { describe, expect, it } from "vitest";
+import { destinoSeguro } from "@/lib/auth/destino";
+import { appQueEnvuelve, enlaceAbrirEnNavegador, esAndroid } from "@/lib/navegador";
+import { esJpeg, quitarMetadatosJpeg } from "@/lib/perfil/metadatos";
+import { convertirHorario, sumarDias, validarPlan } from "@/lib/planes/esquema";
+import { etiquetaPlan } from "@/lib/planes/estado";
+
+// ---------------------------------------------------------------
+// Fotos: borrar la ubicación escondida (ajuste 2)
+// ---------------------------------------------------------------
+const texto = (s: string) => Array.from(new TextEncoder().encode(s));
+
+function segmento(marcador: number, contenido: number[]): number[] {
+  const largo = contenido.length + 2;
+  return [0xff, marcador, largo >> 8, largo & 0xff, ...contenido];
+}
+
+/** Un JPG mínimo inventado, con EXIF (GPS), XMP y un comentario. */
+function jpegConMetadatos(): Uint8Array {
+  return new Uint8Array([
+    0xff, 0xd8, // SOI
+    ...segmento(0xe0, texto("JFIF\0")), // APP0: se queda
+    ...segmento(0xe1, texto("Exif\0\0GPSLatitude -17.78 GPSLongitude -63.18")), // APP1 EXIF
+    ...segmento(0xe1, texto("http://ns.adobe.com/xap/1.0/\0<x:xmpmeta>ubicacion</x:xmpmeta>")), // APP1 XMP
+    ...segmento(0xed, texto("Photoshop 3.0")), // APP13
+    ...segmento(0xfe, texto("comentario con datos")), // COM
+    ...segmento(0xdb, [0, ...Array(64).fill(1)]), // DQT: se queda
+    ...segmento(0xc0, [8, 0, 1, 0, 1, 1, 1, 0x11, 0]), // SOF0: se queda
+    ...segmento(0xda, [1, 1, 0, 0, 0x3f, 0]), // SOS
+    0x12, 0x34, 0xff, 0x00, 0x56, // datos comprimidos
+    0xff, 0xd9, // EOI
+  ]);
+}
+
+const comoTexto = (b: Uint8Array) => new TextDecoder("latin1").decode(b);
+
+describe("quitarMetadatosJpeg", () => {
+  it("borra EXIF (con GPS), XMP, APP13 y comentarios", () => {
+    const limpio = quitarMetadatosJpeg(jpegConMetadatos());
+    const t = comoTexto(limpio);
+    expect(t).not.toContain("Exif");
+    expect(t).not.toContain("GPS");
+    expect(t).not.toContain("xmpmeta");
+    expect(t).not.toContain("Photoshop");
+    expect(t).not.toContain("comentario");
+  });
+
+  it("deja la imagen intacta (cabecera, tablas y datos comprimidos)", () => {
+    const original = jpegConMetadatos();
+    const limpio = quitarMetadatosJpeg(original);
+    expect(esJpeg(limpio)).toBe(true);
+    expect(comoTexto(limpio)).toContain("JFIF");
+    const cola = original.subarray(original.length - 15);
+    expect(Array.from(limpio.subarray(limpio.length - 15))).toEqual(Array.from(cola));
+    expect(limpio.length).toBeLessThan(original.length);
+  });
+
+  it("no cambia un JPG que ya está limpio", () => {
+    const limpio = quitarMetadatosJpeg(jpegConMetadatos());
+    expect(Array.from(quitarMetadatosJpeg(limpio))).toEqual(Array.from(limpio));
+  });
+
+  it("rechaza archivos que no son JPG o están dañados", () => {
+    expect(() => quitarMetadatosJpeg(new Uint8Array(texto("\x89PNG...")))).toThrow();
+    expect(() => quitarMetadatosJpeg(new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff]))).toThrow();
+  });
+});
+
+// ---------------------------------------------------------------
+// Navegador dentro de Instagram / TikTok
+// ---------------------------------------------------------------
+describe("appQueEnvuelve", () => {
+  it.each([
+    ["Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Mobile/15E148 Instagram 300.0.0", "Instagram"],
+    ["Mozilla/5.0 (Linux; Android 13; SM-A135F) Chrome/120 Mobile Safari/537.36 Instagram 310.0", "Instagram"],
+    ["Mozilla/5.0 (Linux; Android 12) Chrome/110 Mobile Safari/537.36 trill_310 BytedanceWebview/d8a21c6", "TikTok"],
+    ["Mozilla/5.0 (iPhone) Mobile/15E148 musical_ly_33.0.0 JsSdk/2.0", "TikTok"],
+    ["Mozilla/5.0 (iPhone) Mobile/15E148 [FBAN/FBIOS;FBAV/440.0]", "Facebook"],
+  ])("detecta %s", (ua, app) => {
+    expect(appQueEnvuelve(ua)).toBe(app);
+  });
+
+  it("no molesta en navegadores normales", () => {
+    expect(appQueEnvuelve("Mozilla/5.0 (Linux; Android 13) Chrome/120 Mobile Safari/537.36")).toBeNull();
+    expect(appQueEnvuelve("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Version/17.0 Mobile/15E148 Safari/604.1")).toBeNull();
+  });
+
+  it("arma el enlace para abrir en el navegador de Android", () => {
+    expect(esAndroid("Mozilla/5.0 (Linux; Android 13)")).toBe(true);
+    expect(enlaceAbrirEnNavegador("https://tago.example/ingresar?x=1")).toBe(
+      "intent://tago.example/ingresar?x=1#Intent;scheme=https;end",
+    );
+  });
+});
+
+// ---------------------------------------------------------------
+// Horario del plan
+// ---------------------------------------------------------------
+describe("convertirHorario", () => {
+  it("usa la hora de Bolivia (UTC-4)", () => {
+    expect(convertirHorario("2026-12-20", "15:00", "19:00")).toEqual({
+      inicio: "2026-12-20T15:00:00-04:00",
+      fin: "2026-12-20T19:00:00-04:00",
+    });
+  });
+
+  it("si termina después de medianoche, el fin es del día siguiente", () => {
+    expect(convertirHorario("2026-12-31", "21:00", "01:30").fin).toBe("2027-01-01T01:30:00-04:00");
+  });
+
+  it("suma días cruzando meses y años", () => {
+    expect(sumarDias("2026-02-28", 1)).toBe("2026-03-01");
+    expect(sumarDias("2026-12-31", 1)).toBe("2027-01-01");
+  });
+});
+
+describe("validarPlan", () => {
+  const plan = {
+    actividad: "concierto",
+    lugar: "  Estadio   Tahuichi ",
+    lugar_detalle: "Puerta 3",
+    fecha: "2026-12-20",
+    desde: "15:00",
+    hasta: "19:00",
+  };
+
+  it("acepta un plan completo y limpia los textos", () => {
+    const r = validarPlan(plan);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.datos.lugar).toBe("Estadio Tahuichi");
+      expect(r.datos.inicio).toBe("2026-12-20T15:00:00-04:00");
+    }
+  });
+
+  it("rechaza actividades fuera de la lista, lugar vacío y horas inválidas", () => {
+    const r = validarPlan({ ...plan, actividad: "otro", lugar: " ", desde: "25:00" });
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.errores.actividad).toBeDefined();
+      expect(r.errores.lugar).toBeDefined();
+      expect(r.errores.desde).toBeDefined();
+    }
+  });
+});
+
+describe("destinoSeguro (a dónde volver después de entrar)", () => {
+  it("permite solo páginas propias", () => {
+    expect(destinoSeguro("/admin")).toBe("/admin");
+    expect(destinoSeguro("/cuenta/perfil")).toBe("/cuenta/perfil");
+    expect(destinoSeguro("https://malo.example")).toBe("/cuenta");
+    expect(destinoSeguro("//malo.example")).toBe("/cuenta");
+    expect(destinoSeguro("/admin//malo.example")).toBe("/cuenta");
+    expect(destinoSeguro("/administrador-falso")).toBe("/cuenta");
+    expect(destinoSeguro(null)).toBe("/cuenta");
+  });
+});
+
+describe("etiquetaPlan (qué ve cada uno)", () => {
+  const YO = "yo";
+  const base = {
+    cliente_id: YO,
+    companero_id: null,
+    estado: "solicitada" as const,
+    lugar_estado: "aprobado" as const,
+    inicio: new Date(Date.now() + 86_400_000).toISOString(),
+  };
+
+  it("una cancelación se ve igual para todos, sin motivo", () => {
+    const cancelado = { ...base, estado: "cancelada" as const, companero_id: "otro" };
+    expect(etiquetaPlan(cancelado, YO, null).texto).toBe("Plan cancelado");
+    expect(etiquetaPlan(cancelado, "otro", "aceptada").texto).toBe("Plan cancelado");
+  });
+
+  it("un plan abierto que ya llegó a su hora se ve cancelado", () => {
+    const pasado = { ...base, inicio: new Date(Date.now() - 1000).toISOString() };
+    expect(etiquetaPlan(pasado, YO, null).texto).toBe("Plan cancelado");
+  });
+
+  it("el cliente ve si el lugar está en revisión o si se busca compañero", () => {
+    expect(etiquetaPlan({ ...base, lugar_estado: "pendiente" }, YO, null).texto).toMatch(/revisando el lugar/);
+    expect(etiquetaPlan(base, YO, null).texto).toBe("Buscando compañero");
+  });
+
+  it("el compañero ve su respuesta, y si eligieron a otra persona", () => {
+    expect(etiquetaPlan(base, "compa", null).texto).toBe("Nuevo plan para vos");
+    expect(etiquetaPlan(base, "compa", "aceptada").texto).toMatch(/esperando/);
+    const aceptado = { ...base, estado: "aceptada" as const, companero_id: "otro" };
+    expect(etiquetaPlan(aceptado, "compa", "aceptada").texto).toBe("El cliente eligió a otra persona");
+    expect(etiquetaPlan(aceptado, "otro", "aceptada").texto).toBe("Plan confirmado");
+  });
+});

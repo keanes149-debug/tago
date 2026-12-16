@@ -1,7 +1,10 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { sesionActual } from "@/lib/cuenta/datos";
+import { type EstadoAccion, mensajeDeError } from "@/lib/errores";
 import { crearClienteServidor, configSupabase } from "@/lib/supabase/servidor";
 
 export type EstadoIngreso = { error?: string; correo?: string };
@@ -40,4 +43,71 @@ export async function salir() {
   const supabase = await crearClienteServidor();
   await supabase.auth.signOut();
   redirect("/admin/ingresar");
+}
+
+// ---------------------------------------------------------------
+// Fase 2: cuentas, lugares, planes y avisos.
+// Cada función de la base vuelve a revisar que quien llama sea admin.
+// ---------------------------------------------------------------
+const uuid = z.uuid();
+
+async function llamarComoAdmin(fn: string, args: Record<string, unknown>, listo: string): Promise<EstadoAccion> {
+  const sesion = await sesionActual();
+  if (!sesion) return { error: "Tu sesión se cerró. Volvé a entrar." };
+  const { error } = await sesion.supabase.rpc(fn, args);
+  if (error) return { error: mensajeDeError(error) };
+  refresh();
+  return { ok: listo };
+}
+
+const TEXTOS_ESTADO = {
+  verificado: "Cuenta verificada.",
+  rechazado: "Cuenta rechazada.",
+  suspendido: "Cuenta suspendida. Se cancelaron sus planes futuros.",
+  pendiente: "La cuenta volvió a pendiente.",
+} as const;
+
+/** Verificar, rechazar, suspender o volver a pendiente. */
+export async function cambiarEstadoCuenta(_a: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
+  const perfil = uuid.safeParse(formData.get("perfil"));
+  const estado = z.enum(["verificado", "rechazado", "suspendido", "pendiente"]).safeParse(formData.get("estado"));
+  if (!perfil.success || !estado.success) return { error: "Pedido inválido." };
+  if (estado.data === "verificado" && formData.get("en_persona") !== "si") {
+    return { error: "Confirmá que la verificaste en persona." };
+  }
+  return llamarComoAdmin(
+    "cambiar_verificacion",
+    { p_perfil: perfil.data, p_estado: estado.data },
+    TEXTOS_ESTADO[estado.data],
+  );
+}
+
+export async function cambiarRolCuenta(_a: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
+  const perfil = uuid.safeParse(formData.get("perfil"));
+  const rol = z.enum(["cliente", "companero"]).safeParse(formData.get("rol"));
+  if (!perfil.success || !rol.success) return { error: "Pedido inválido." };
+  return llamarComoAdmin("cambiar_rol", { p_perfil: perfil.data, p_rol: rol.data }, "Rol cambiado. La cuenta tiene que verificarse de nuevo.");
+}
+
+export async function revisarLugarAdmin(_a: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
+  const salida = uuid.safeParse(formData.get("salida"));
+  const aprobado = formData.get("aprobado") === "si";
+  if (!salida.success) return { error: "Pedido inválido." };
+  return llamarComoAdmin(
+    "revisar_lugar",
+    { p_salida: salida.data, p_aprobado: aprobado },
+    aprobado ? "Lugar aprobado: el plan ya les llega a los compañeros." : "Lugar rechazado.",
+  );
+}
+
+export async function cancelarPlanAdmin(_a: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
+  const salida = uuid.safeParse(formData.get("salida"));
+  if (!salida.success) return { error: "Pedido inválido." };
+  return llamarComoAdmin("cancelar_salida", { p_salida: salida.data }, "Plan cancelado.");
+}
+
+export async function marcarAvisoAtendido(_a: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
+  const aviso = uuid.safeParse(formData.get("aviso"));
+  if (!aviso.success) return { error: "Pedido inválido." };
+  return llamarComoAdmin("marcar_aviso_atendido", { p_aviso: aviso.data }, "Aviso atendido.");
 }

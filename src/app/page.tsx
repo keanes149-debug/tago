@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FormularioInteresado } from "@/components/FormularioInteresado";
 import { ACTIVIDADES } from "@/config/actividades";
 import { marca } from "@/config/marca";
@@ -39,7 +40,12 @@ export default function Inicio() {
       {/* Portada */}
       <section className="bg-verde-800 px-5 pb-14 pt-10 text-white">
         <div className="mx-auto max-w-2xl">
-          <p className="text-lg font-bold tracking-wide text-sol-400">{marca.nombre}</p>
+          <div className="flex items-center justify-between">
+            <p className="text-lg font-bold tracking-wide text-sol-400">{marca.nombre}</p>
+            <Link href="/ingresar" className="rounded-xl border border-white/60 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">
+              Entrar
+            </Link>
+          </div>
           <h1 className="mt-6 text-4xl font-extrabold leading-tight sm:text-5xl">{marca.frase}</h1>
           <p className="mt-4 text-lg leading-relaxed text-verde-100">
             ¿Tenés un concierto, una boda o un partido y no querés ir solo? En {marca.nombre}{" "}
