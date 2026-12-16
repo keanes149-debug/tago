@@ -1,6 +1,10 @@
 -- Fase 1: lista cerrada de actividades, perfiles (solo para saber quién es
 -- administrador) y la lista de interesados de la landing.
 -- Todas las tablas tienen Row Level Security activado.
+--
+-- Permisos: no dependemos de que Supabase dé acceso automático a las
+-- tablas nuevas. Cada tabla dice exactamente qué puede hacer cada rol
+-- (grant), y después las reglas RLS (policy) filtran qué filas.
 
 -- ---------------------------------------------------------------
 -- Actividades: lista cerrada. No existe "otro".
@@ -29,6 +33,9 @@ insert into public.actividades (slug, nombre, orden) values
 alter table public.actividades enable row level security;
 
 -- Cualquiera puede ver la lista. Nadie la cambia desde la app.
+revoke all on public.actividades from anon, authenticated;
+grant select on public.actividades to anon, authenticated;
+
 create policy "actividades: lectura pública"
   on public.actividades for select
   to anon, authenticated
@@ -69,6 +76,9 @@ revoke all on function public.es_admin() from public;
 grant execute on function public.es_admin() to anon, authenticated;
 
 -- Cada uno ve su propio perfil; el admin ve todos.
+revoke all on public.perfiles from anon, authenticated;
+grant select on public.perfiles to authenticated;
+
 create policy "perfiles: ver el propio o ser admin"
   on public.perfiles for select
   to authenticated
@@ -101,6 +111,10 @@ create index interesados_creado_en_idx on public.interesados (creado_en desc);
 alter table public.interesados enable row level security;
 
 -- Cualquiera puede anotarse, pero no puede leer, cambiar ni borrar nada.
+revoke all on public.interesados from anon, authenticated;
+grant insert on public.interesados to anon, authenticated;
+grant select, delete on public.interesados to authenticated;
+
 create policy "interesados: cualquiera se anota"
   on public.interesados for insert
   to anon, authenticated

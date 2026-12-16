@@ -30,6 +30,36 @@ function insertarInteresado(db: Client, cambios: Partial<typeof interesadoValido
   );
 }
 
+/**
+ * Pasa si la operación no cambió nada: o la base la rechazó por falta de
+ * permiso, o las reglas RLS dejaron 0 filas. Usa un savepoint para que la
+ * transacción siga sirviendo después de un error.
+ */
+async function noLogra(db: Client, sql: string, params: unknown[] = []) {
+  await db.query("savepoint intento");
+  try {
+    const r = await db.query(sql, params);
+    expect(r.rowCount).toBe(0);
+  } catch (e) {
+    expect(String(e)).toMatch(/permission denied|row-level security/);
+  } finally {
+    await db.query("rollback to savepoint intento");
+  }
+}
+
+/** Pasa si la consulta no devuelve nada: permiso denegado o 0 filas. */
+async function noVe(db: Client, sql: string) {
+  await db.query("savepoint lectura");
+  try {
+    const { rows } = await db.query(sql);
+    expect(rows).toEqual([]);
+  } catch (e) {
+    expect(String(e)).toMatch(/permission denied/);
+  } finally {
+    await db.query("rollback to savepoint lectura");
+  }
+}
+
 const hayBase = Boolean(URL_PRUEBAS && urlSegura(URL_PRUEBAS));
 
 describe.skipIf(!hayBase)("permisos de la base de datos (RLS)", () => {
@@ -84,17 +114,14 @@ describe.skipIf(!hayBase)("permisos de la base de datos (RLS)", () => {
 
     it("no puede leer la lista de interesados", async () => {
       await como(db, { rol: "anon" }, async () => {
-        const { rows } = await db.query("select * from public.interesados");
-        expect(rows).toEqual([]);
+        await noVe(db, "select * from public.interesados");
       });
     });
 
     it("no puede borrar ni cambiar interesados", async () => {
       await como(db, { rol: "anon" }, async () => {
-        const borrado = await db.query("delete from public.interesados");
-        expect(borrado.rowCount).toBe(0);
-        const cambio = await db.query("update public.interesados set zona = 'X'");
-        expect(cambio.rowCount).toBe(0);
+        await noLogra(db, "delete from public.interesados");
+        await noLogra(db, "update public.interesados set zona = 'X'");
       });
     });
 
@@ -124,8 +151,7 @@ describe.skipIf(!hayBase)("permisos de la base de datos (RLS)", () => {
 
     it("no puede ver perfiles", async () => {
       await como(db, { rol: "anon" }, async () => {
-        const { rows } = await db.query("select * from public.perfiles");
-        expect(rows).toEqual([]);
+        await noVe(db, "select * from public.perfiles");
       });
     });
 
@@ -146,6 +172,13 @@ describe.skipIf(!hayBase)("permisos de la base de datos (RLS)", () => {
       });
     });
 
+    it("no puede borrar ni cambiar interesados", async () => {
+      await como(db, { rol: "authenticated", id: USUARIA }, async () => {
+        await noLogra(db, "delete from public.interesados");
+        await noLogra(db, "update public.interesados set zona = 'X'");
+      });
+    });
+
     it("ve su propio perfil pero no el de otra persona", async () => {
       await como(db, { rol: "authenticated", id: USUARIA }, async () => {
         const { rows } = await db.query("select id from public.perfiles");
@@ -155,11 +188,7 @@ describe.skipIf(!hayBase)("permisos de la base de datos (RLS)", () => {
 
     it("no puede hacerse admin", async () => {
       await como(db, { rol: "authenticated", id: USUARIA }, async () => {
-        const cambio = await db.query(
-          "update public.perfiles set rol = 'admin' where id = $1",
-          [USUARIA],
-        );
-        expect(cambio.rowCount).toBe(0);
+        await noLogra(db, "update public.perfiles set rol = 'admin' where id = $1", [USUARIA]);
         const { rows } = await db.query("select public.es_admin() as admin");
         expect(rows[0].admin).toBe(false);
       });

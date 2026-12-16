@@ -40,10 +40,6 @@ grant usage on schema public to anon, authenticated, service_role;
 grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 
--- Igual que Supabase: los roles tienen permisos de tabla y RLS decide.
-alter default privileges in schema public
-  grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public
-  grant all on sequences to anon, authenticated, service_role;
-alter default privileges in schema public
-  grant execute on functions to anon, authenticated, service_role;
+-- Igual que un proyecto nuevo de Supabase con "Grant API access to new
+-- tables automatically" apagado: las tablas nuevas NO dan permisos solos.
+-- Cada migración tiene que dar los suyos (grant).
