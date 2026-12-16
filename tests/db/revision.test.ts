@@ -419,4 +419,78 @@ describe.skipIf(!hayBase)("revisión de la Fase 2", () => {
       });
     });
   });
+
+  // ---------------------------------------------------------------
+  describe("8. nombre de Google con teléfono o enlace", () => {
+    it.each([
+      ["Ana Lopez 70012345", ""],
+      ["tiendaana.com", ""],
+      ["Ana @ana_ventas", ""],
+      ["Ana López", "Ana López"],
+    ])("\"%s\": la cuenta se crea igual, con nombre \"%s\"", async (nombreGoogle, esperado) => {
+      const id = randomUUID();
+      await db.query("begin");
+      try {
+        await db.query("insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)", [
+          id,
+          `${id}@ejemplo.test`,
+          JSON.stringify({ full_name: nombreGoogle }),
+        ]);
+        const { rows } = await db.query("select nombre, rol, estado_verificacion from public.perfiles where id = $1", [id]);
+        expect(rows[0]).toEqual({ nombre: esperado, rol: null, estado_verificacion: "pendiente" });
+      } finally {
+        await db.query("rollback");
+      }
+    });
+
+    it("después la persona escribe su nombre, pero tampoco con teléfono", async () => {
+      const id = randomUUID();
+      await db.query("begin");
+      try {
+        await db.query("insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)", [
+          id,
+          `${id}@ejemplo.test`,
+          JSON.stringify({ full_name: "Ana Lopez 70012345" }),
+        ]);
+        await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "authenticated", sub: id })]);
+        await db.query("set local role authenticated");
+        expect(await codigoDeError(db, "update public.perfiles set nombre = 'Ana 70012345' where id = $1", [id])).toBe("23514");
+        const r = await db.query("update public.perfiles set nombre = 'Ana Lopez' where id = $1", [id]);
+        expect(r.rowCount).toBe(1);
+      } finally {
+        await db.query("rollback");
+      }
+    });
+  });
+
+  // ---------------------------------------------------------------
+  describe("9. horarios normales no se confunden con teléfonos", () => {
+    it.each(["14.00 - 22.00", "8.30-12.30", "14-18 / 19-22", "Lunes a viernes 18.30 – 23.00"])(
+      "acepta el horario \"%s\"",
+      async (horario) => {
+        await como(db, { rol: "authenticated", id: COMPA2 }, async () => {
+          const r = await db.query("update public.perfiles set horario = $1 where id = $2", [horario, COMPA2]);
+          expect(r.rowCount).toBe(1);
+        });
+      },
+    );
+
+    it.each(["700-12-345", "7 0 0 1 2 3 4 5", "70.01.23.45", "sábados 14-18, al 700-12-345"])(
+      "rechaza el teléfono \"%s\"",
+      async (horario) => {
+        await como(db, { rol: "authenticated", id: COMPA2 }, async () => {
+          expect(await codigoDeError(db, "update public.perfiles set horario = $1 where id = $2", [horario, COMPA2])).toBe(
+            "23514",
+          );
+        });
+      },
+    );
+
+    it("un lugar con horario se acepta, con teléfono no", async () => {
+      await como(db, { rol: "authenticated", id: CLIENTE }, async () => {
+        expect(await errorAlCrear({ detalle: "entrada 14.00 - 22.00, puerta 3" })).toBeUndefined();
+        expect(await errorAlCrear({ dia: 4, detalle: "preguntá al 7 0 0 1 2 3 4 5" })).toBe("23514");
+      });
+    });
+  });
 });

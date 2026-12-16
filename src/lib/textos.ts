@@ -9,9 +9,18 @@ const DOMINIO = /[a-z0-9-]+\.(com|net|org|bo|me|io|app|link|ly|co|info|xyz|gg|tv
 
 export function tieneDatosDeContacto(texto: string | null | undefined): boolean {
   if (!texto) return false;
-  const sinSeparadores = texto.replace(/[\s.()/+-]/g, "");
+  // Antes de buscar teléfonos se quitan las horas ("14.00", "8:30", "9h00")
+  // y los rangos de horas ("14-18"). Solo si son horas reales y sin dígitos
+  // pegados: "700-12-345" sigue siendo un teléfono.
+  const sinHorarios = texto
+    .replace(/(^|[^0-9.:])([01]?[0-9]|2[0-3])[.:hH][0-5][0-9](?![0-9]|[.:][0-9])/g, "$1 ")
+    .replace(
+      /(^|[^0-9.:–—-])([01]?[0-9]|2[0-4])\s*[-–—]\s*([01]?[0-9]|2[0-4])(?![0-9.:]|\s*[-–—]\s*[0-9])/g,
+      "$1 ",
+    );
+  const sinSeparadores = sinHorarios.replace(/[\s.()/+–—-]/g, "");
   const minusculas = texto.toLowerCase();
-  const sinTildes = minusculas.normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const sinTildes = minusculas.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   return (
     /\d{7,}/.test(sinSeparadores) ||
     /(https?:\/\/|www\.|wa\.me|t\.me|bit\.ly)/.test(minusculas) ||

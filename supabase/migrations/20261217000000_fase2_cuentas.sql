@@ -41,8 +41,18 @@ immutable
 set search_path = ''
 as $$
   select p_texto is not null and (
-       -- 7 o más dígitos seguidos, aunque estén separados por espacios, puntos o guiones
-       regexp_replace(p_texto, '[[:space:].()/+-]', '', 'g') ~ '[0-9]{7,}'
+       -- 7 o más dígitos seguidos, aunque estén separados por espacios, puntos o
+       -- guiones. Antes se quitan las horas ("14.00", "8:30", "9h00") y los
+       -- rangos de horas ("14-18"), para no confundir un horario con un teléfono.
+       -- Solo cuentan como hora si son horas reales (0 a 24, minutos 00 a 59)
+       -- y no tienen dígitos pegados: "700-12-345" sigue siendo un teléfono.
+       regexp_replace(
+         regexp_replace(
+           regexp_replace(p_texto,
+             '(^|[^0-9.:])([01]?[0-9]|2[0-3])[.:hH][0-5][0-9](?![0-9]|[.:][0-9])', '\1 ', 'g'),
+           '(^|[^0-9.:–—-])([01]?[0-9]|2[0-4])[[:space:]]*[-–—][[:space:]]*([01]?[0-9]|2[0-4])(?![0-9.:]|[[:space:]]*[-–—][[:space:]]*[0-9])',
+           '\1 ', 'g'),
+         '[[:space:].()/+–—-]', '', 'g') ~ '[0-9]{7,}'
        -- enlaces
     or lower(p_texto) ~ '(https?://|www\.|wa\.me|t\.me|bit\.ly)'
     or lower(p_texto) ~ '[a-z0-9-]+\.(com|net|org|bo|me|io|app|link|ly|co|info|xyz|gg|tv)\M'
@@ -171,22 +181,27 @@ create trigger proteger_perfil
 
 -- Al crear una cuenta (por ejemplo con Google) se crea su perfil vacío,
 -- con el nombre que trae Google, sin rol y sin verificar.
+-- Si el nombre de Google trae un teléfono o un enlace, el perfil se crea
+-- con el nombre vacío (si no, la regla de abajo haría fallar el registro):
+-- la persona lo escribe al completar su perfil.
 create function public.crear_perfil_nuevo()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_nombre text := left(btrim(coalesce(
+    new.raw_user_meta_data ->> 'full_name',
+    new.raw_user_meta_data ->> 'name',
+    ''
+  )), 80);
 begin
+  if public.tiene_datos_de_contacto(v_nombre) then
+    v_nombre := '';
+  end if;
   insert into public.perfiles (id, nombre)
-  values (
-    new.id,
-    left(btrim(coalesce(
-      new.raw_user_meta_data ->> 'full_name',
-      new.raw_user_meta_data ->> 'name',
-      ''
-    )), 80)
-  )
+  values (new.id, v_nombre)
   on conflict (id) do nothing;
   return new;
 end;

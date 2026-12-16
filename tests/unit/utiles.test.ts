@@ -267,3 +267,26 @@ describe("validarPerfil y validarPlan rechazan datos de contacto", () => {
     }
   });
 });
+
+// ---------------------------------------------------------------
+// Horarios normales vs. teléfonos (segunda revisión)
+// ---------------------------------------------------------------
+describe("tieneDatosDeContacto con horarios", () => {
+  it.each([
+    "14.00 - 22.00",
+    "8.30-12.30",
+    "14-18 / 19-22",
+    "14:00-22:00",
+    "Lunes a viernes 18.30 – 23.00",
+    "sábados 9h00-13h00, domingos 14-18",
+  ])("acepta el horario: %s", (t) => {
+    expect(tieneDatosDeContacto(t)).toBe(false);
+  });
+
+  it.each(["700-12-345", "7 0 0 1 2 3 4 5", "70.01.23.45", "7.001.2345", "70–01–23–45", "sábados 14-18, al 700-12-345"])(
+    "sigue detectando el teléfono: %s",
+    (t) => {
+      expect(tieneDatosDeContacto(t)).toBe(true);
+    },
+  );
+});
