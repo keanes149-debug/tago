@@ -582,4 +582,59 @@ describe.skipIf(!hayBase)("reglas del mensaje 2", () => {
       });
     });
   });
+
+  // ---------------------------------------------------------------
+  describe("el aviso de lugar por revisar se cierra solo", () => {
+    const pendientes = (id: string) =>
+      sistema<{ atendido: boolean }>(
+        "select atendido_en is not null as atendido from public.avisos_admin where salida_id = $1 and tipo = 'lugar_por_revisar'",
+        [id],
+      );
+
+    it("sigue abierto mientras el lugar está pendiente, y no se puede cerrar a mano", async () => {
+      await como(db, { rol: "authenticated", id: CLIENTE }, async () => {
+        const id = await crearPlan({ lugar: "Casa de la Cultura" });
+        const [aviso] = await sistema<{ id: string }>(
+          "select id from public.avisos_admin where salida_id = $1 and tipo = 'lugar_por_revisar'",
+          [id],
+        );
+        await pasarA(db, ADMIN);
+        expect(await codigoDeError(db, "select public.marcar_aviso_atendido($1)", [aviso.id])).toBe("23514");
+        expect(await pendientes(id)).toEqual([{ atendido: false }]);
+      });
+    });
+
+    it.each([
+      ["el admin aprueba el lugar", "aprobar"],
+      ["el admin rechaza el lugar", "rechazar"],
+      ["el cliente cancela el plan", "cancelar"],
+      ["el plan vence", "vencer"],
+    ])("se cierra cuando %s", async (_caso, accion) => {
+      await como(db, { rol: "authenticated", id: CLIENTE }, async () => {
+        const id = await crearPlan({ lugar: "Casa de la Cultura" });
+        if (accion === "aprobar" || accion === "rechazar") {
+          await pasarA(db, ADMIN);
+          await db.query("select public.revisar_lugar($1, $2)", [id, accion === "aprobar"]);
+        } else if (accion === "cancelar") {
+          await pasarA(db, CLIENTE);
+          await db.query("select public.cancelar_salida($1)", [id]);
+        } else {
+          await sistema("update public.salidas set inicio = now() + interval '30 minutes', fin = now() + interval '2 hours' where id = $1", [id]);
+          await db.query("select public.vencer_salidas()");
+        }
+        expect(await pendientes(id)).toEqual([{ atendido: true }]);
+      });
+    });
+
+    it("los otros avisos se siguen marcando a mano", async () => {
+      await como(db, { rol: "authenticated", id: COMPA }, async () => {
+        await db.query("update public.datos_privados set celular = '79999991' where perfil_id = $1", [COMPA]);
+        const [aviso] = await sistema<{ id: string }>("select id from public.avisos_admin where tipo = 'cambio_celular'");
+        await pasarA(db, ADMIN);
+        await db.query("select public.marcar_aviso_atendido($1)", [aviso.id]);
+        const [a] = await sistema("select atendido_en is not null as atendido from public.avisos_admin where id = $1", [aviso.id]);
+        expect(a).toEqual({ atendido: true });
+      });
+    });
+  });
 });

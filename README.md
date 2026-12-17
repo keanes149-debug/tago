@@ -82,6 +82,7 @@ Nada de esto está hecho todavía en la base real. Hacelo en este orden:
    1. `20261217000000_fase2_cuentas.sql`
    2. `20261217000100_fase2_salidas.sql`
    3. `20261218000000_reglas_negocio.sql` (reglas del mensaje 2: tarifa fija, 2 horas de anticipación, horario de atención, lugares aprobados, vestimenta y permisos). Se pega y se corre **entera, de una sola vez**. Funciona sobre la base con datos: no borra nada.
+   4. `20261219000000_avisos_lugar.sql` (el aviso "lugar por revisar" se cierra solo al revisar el lugar o si el plan se cancela o vence).
 
    Si al correr la segunda dice "pg_cron no está disponible", activá el cron (paso 2) y corré esto aparte:
 

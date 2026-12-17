@@ -8,6 +8,9 @@ import { ahoraMs, cuantoFalta, rangoPlan } from "@/lib/formato";
 import { nombreVestimenta } from "@/config/vestimentas";
 import { COLUMNAS_PLAN, type PlanFila } from "@/lib/planes/datos";
 
+/** Del historial (cancelados, rechazados y terminados) se muestran los más recientes. */
+const LIMITE_HISTORIAL = 100;
+
 const MOTIVOS: Record<string, string> = {
   cliente: "lo canceló el cliente",
   companero: "lo canceló el compañero",
@@ -32,20 +35,36 @@ async function Panel() {
   const { supabase } = sesion;
   await supabase.rpc("vencer_salidas");
 
-  const { data: planes } = await supabase
-    .from("salidas")
-    .select(COLUMNAS_PLAN)
-    .order("inicio", { ascending: true })
-    .limit(300)
-    .returns<PlanFila[]>();
-  const lista = planes ?? [];
+  const ahora = ahoraMs();
+  const ahoraIso = new Date(ahora).toISOString();
+  // Los abiertos y los confirmados que todavía no terminaron se ven SIEMPRE
+  // (sin límite), del más próximo al más lejano. El historial, aparte.
+  const [activos, historial] = await Promise.all([
+    supabase
+      .from("salidas")
+      .select(COLUMNAS_PLAN)
+      .or(`estado.eq.solicitada,and(estado.eq.aceptada,fin.gt."${ahoraIso}")`)
+      .order("inicio", { ascending: true })
+      .returns<PlanFila[]>(),
+    supabase
+      .from("salidas")
+      .select(COLUMNAS_PLAN)
+      .or(`estado.in.(rechazada,cancelada),and(estado.eq.aceptada,fin.lte."${ahoraIso}")`)
+      .order("inicio", { ascending: false })
+      .limit(LIMITE_HISTORIAL)
+      .returns<PlanFila[]>(),
+  ]);
+  const lista = [...(activos.data ?? []), ...(historial.data ?? [])];
+  const idsPlanes = lista.map((p) => p.id);
   const ids = [...new Set(lista.flatMap((p) => [p.cliente_id, p.companero_id]).filter((x): x is string => Boolean(x)))];
 
   const [perfiles, privados, cancelaciones, respuestas] = await Promise.all([
     ids.length ? supabase.from("perfiles").select("id, nombre").in("id", ids) : Promise.resolve({ data: [] }),
     ids.length ? supabase.from("datos_privados").select("perfil_id, celular").in("perfil_id", ids) : Promise.resolve({ data: [] }),
-    supabase.from("cancelaciones").select("salida_id, motivo"),
-    supabase.from("respuestas_salida").select("salida_id, respuesta").eq("respuesta", "aceptada"),
+    idsPlanes.length ? supabase.from("cancelaciones").select("salida_id, motivo").in("salida_id", idsPlanes) : Promise.resolve({ data: [] }),
+    idsPlanes.length
+      ? supabase.from("respuestas_salida").select("salida_id, respuesta").eq("respuesta", "aceptada").in("salida_id", idsPlanes)
+      : Promise.resolve({ data: [] }),
   ]);
   const nombre = new Map((perfiles.data ?? []).map((p) => [p.id as string, p.nombre as string]));
   const celular = new Map((privados.data ?? []).map((p) => [p.perfil_id as string, p.celular as string]));
@@ -53,12 +72,11 @@ async function Panel() {
   const aceptaciones = new Map<string, number>();
   for (const r of respuestas.data ?? []) aceptaciones.set(r.salida_id, (aceptaciones.get(r.salida_id) ?? 0) + 1);
 
-  const ahora = ahoraMs();
-  // La lista viene ordenada por hora de inicio: los más urgentes primero.
+  // Los activos vienen ordenados por hora de inicio: los más urgentes primero.
   const porRevisar = lista.filter((p) => p.estado === "solicitada" && p.lugar_estado === "pendiente");
   const confirmados = lista.filter((p) => p.estado === "aceptada" && new Date(p.fin).getTime() > ahora);
   const abiertos = lista.filter((p) => p.estado === "solicitada" && p.lugar_estado === "aprobado");
-  const resto = lista.filter((p) => !porRevisar.includes(p) && !confirmados.includes(p) && !abiertos.includes(p)).reverse();
+  const resto = historial.data ?? [];
 
   const persona = (id: string | null) =>
     id ? (
@@ -175,7 +193,7 @@ async function Panel() {
       </Seccion>
 
       {resto.length > 0 && (
-        <Seccion titulo="Historial" vacio="">
+        <Seccion titulo={`Historial (los ${LIMITE_HISTORIAL} más recientes)`} vacio="">
           {resto.map((p) => (
             <Tarjeta key={p.id} p={p} />
           ))}

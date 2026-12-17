@@ -111,11 +111,15 @@ async function Panel() {
                     </>
                   )}
                   <Link href="/admin/planes" className="text-sm font-semibold text-marca-800 underline">
-                    Ver planes
+                    {a.tipo === "lugar_por_revisar" ? "Revisar el lugar en Planes" : "Ver planes"}
                   </Link>
                 </>
               )}
-              <BotonAccion accion={marcarAvisoAtendido} campos={{ aviso: a.id }} texto="Listo, ya lo atendí" variante="secundario" className="mt-3" />
+              {a.tipo === "lugar_por_revisar" ? (
+                <p className="mt-3 text-sm text-tinta-600">Se cierra solo cuando revisás el lugar, o si el plan se cancela o vence.</p>
+              ) : (
+                <BotonAccion accion={marcarAvisoAtendido} campos={{ aviso: a.id }} texto="Listo, ya lo atendí" variante="secundario" className="mt-3" />
+              )}
             </li>
           );
         })}
