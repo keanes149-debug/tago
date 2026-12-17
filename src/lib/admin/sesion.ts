@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { configSupabase, crearClienteServidor } from "@/lib/supabase/servidor";
 
 /**
@@ -10,6 +11,7 @@ import { configSupabase, crearClienteServidor } from "@/lib/supabase/servidor";
  */
 export async function exigirAdmin() {
   await cookies(); // Esta revisión es de cada pedido, nunca se guarda armada.
+  await connection(); // Supabase mira la hora al leer la sesión.
   if (!configSupabase()) return { estado: "sin_configurar" as const };
   const supabase = await crearClienteServidor();
 

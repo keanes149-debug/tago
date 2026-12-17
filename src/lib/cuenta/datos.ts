@@ -1,6 +1,8 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { faltantesPerfil } from "@/lib/perfil/esquema";
+import { type EstadoParaRumbo, siguientePantalla } from "./rumbo";
 import { configSupabase, crearClienteServidor } from "@/lib/supabase/servidor";
 
 export type EstadoCuenta = "pendiente" | "verificado" | "rechazado" | "suspendido";
@@ -42,6 +44,8 @@ export type MiCuenta = {
   actividades: string[];
   fotoUrl: string | null;
   faltan: string[];
+  /** La pantalla que le toca (ver rumbo.ts). */
+  rumbo: string;
 };
 
 export const COLUMNAS_PERFIL =
@@ -53,6 +57,9 @@ const DURACION_ENLACE_FOTO = 10 * 60; // segundos
 /** Sesión actual con el cliente de Supabase, o null si no hay sesión. */
 export async function sesionActual() {
   await cookies(); // dato de cada pedido: no se guarda armado
+  // Supabase mira la hora al leer la sesión: esto avisa a Next que va en
+  // cada pedido (si no, Next se queja de Date.now() al armar la página).
+  await connection();
   if (!configSupabase()) return null;
   const supabase = await crearClienteServidor();
   const { data } = await supabase.auth.getClaims();
@@ -81,6 +88,19 @@ export async function obtenerMiCuenta(): Promise<MiCuenta | null> {
 
   const fotoUrl = await enlaceFoto(supabase, perfil.data.foto_path);
   const listaActividades = (actividades.data ?? []).map((a) => a.actividad as string);
+  const p = perfil.data;
+  const paraRumbo: EstadoParaRumbo = {
+    rol: p.rol,
+    nombre: p.nombre,
+    mayor_de_edad: p.mayor_de_edad,
+    tienePermisos: tienePermisos(p),
+    foto: Boolean(p.foto_path),
+    idiomas: p.idiomas.length,
+    datosPrivados: Boolean(privados.data),
+    actividades: listaActividades.length,
+    horario: Boolean(p.horario),
+    estado: p.estado_verificacion,
+  };
 
   return {
     id,
@@ -100,6 +120,7 @@ export async function obtenerMiCuenta(): Promise<MiCuenta | null> {
       cantidadActividades: listaActividades.length,
       tienePermisos: tienePermisos(perfil.data),
     }).concat(perfil.data.rol ? [] : ["elegir si vas a planes o acompañás"]),
+    rumbo: siguientePantalla(paraRumbo),
   };
 }
 

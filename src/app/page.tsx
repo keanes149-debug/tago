@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FormularioInteresado } from "@/components/FormularioInteresado";
 import { Logo } from "@/components/Logo";
+import { ErikaDice } from "@/components/tagora/Erika";
 import { ACTIVIDADES } from "@/config/actividades";
 import { marca } from "@/config/marca";
 import { reglas } from "@/config/reglas";
@@ -39,38 +40,34 @@ const REGLAS = [
 export default function Inicio() {
   return (
     <main className="flex-1">
-      {/* Portada */}
-      <section className="bg-marca-800 px-5 pb-14 pt-10 text-white">
-        <div className="mx-auto max-w-2xl">
+      {/* Portada: Erika pregunta cómo querés usar la app. Cada opción abre
+          su pestaña del formulario de abajo. */}
+      <section className="bg-marca-800 px-[18px] pt-6 pb-10 text-white">
+        <div className="mx-auto max-w-md">
           <div className="flex items-center justify-between">
             <Logo variante="oscuro" prioridad />
-            <Link href="/ingresar" className="rounded-xl border border-white/60 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">
+            <Link href="/ingresar" className="flex min-h-11 items-center rounded-xl border-2 border-white/70 px-4 font-bold hover:bg-white/10">
               Entrar
             </Link>
           </div>
-          <h1 className="mt-6 text-4xl font-extrabold leading-tight sm:text-5xl">{marca.titular}</h1>
-          <p className="mt-4 text-lg leading-relaxed text-marca-100">
-            ¿Tenés un concierto, una boda o un partido y no querés ir solo? En {marca.nombre}{" "}
-            encontrás a alguien verificado que se suma a tu plan. Siempre en lugares públicos y con
-            seguimiento de seguridad de principio a fin.
+          <h1 className="mt-6 text-[34px] leading-tight font-bold">{marca.titular}</h1>
+          <p className="mt-3 text-lg text-[#f6dfd4]">
+            Siempre en lugares públicos, con alguien verificado en persona y seguimiento de principio a fin.
           </p>
-          <div className="mt-8 grid gap-3 sm:grid-cols-2">
-            <a
-              href="#quiero-ir"
-              className="flex min-h-14 items-center justify-center rounded-2xl bg-acento-400 px-5 text-lg font-bold text-tinta-900 hover:bg-acento-500"
-            >
-              Quiero ir acompañado
+          <ErikaDice pose="calma" ancho={104} prioridad className="mt-4">
+            ¿Cómo querés usar {marca.nombre}?
+          </ErikaDice>
+          <div className="mt-2 grid">
+            <a href="#quiero-ir" className="boleto-opcion arriba">
+              <strong>Tengo un evento</strong>
+              <span>Quiero ir con alguien</span>
             </a>
-            <a
-              href="#quiero-acompanar"
-              className="flex min-h-14 items-center justify-center rounded-2xl border-2 border-white/70 px-5 text-lg font-bold text-white hover:bg-white/10"
-            >
-              Quiero acompañar
+            <a href="#quiero-acompanar" className="boleto-opcion abajo">
+              <strong>Quiero ser compañero</strong>
+              <span>Elegí a qué eventos ir</span>
             </a>
           </div>
-          <p className="mt-6 text-sm text-marca-100">
-            Piloto en {marca.ciudad} con un grupo chico de personas de confianza.
-          </p>
+          <p className="mt-6 text-sm text-[#f6dfd4]">Piloto en {marca.ciudad} con un grupo chico de personas de confianza.</p>
         </div>
       </section>
 

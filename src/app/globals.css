@@ -28,8 +28,12 @@
   --color-tinta-800: #212529;
   --color-tinta-900: #121416;
 
-  /* Fuentes del sistema: no se descarga nada extra con datos móviles. */
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Barlow, guardada en el proyecto. Si no carga, la del sistema. */
+  --font-sans: var(--font-barlow), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-condensada: var(--font-barlow-condensada), "Arial Narrow", Impact, sans-serif;
+  --color-oscuro: #330c1a;
+  --color-texto: #1e1015;
+  --color-crema: #fbf1ec;
 }
 
 html {
@@ -40,4 +44,353 @@ html {
 body {
   background: #fff;
   color: var(--color-tinta-800);
+}
+
+/* ---------------------------------------------------------------
+   Piezas de Tagora (como la demo de diseno/demo).
+   --------------------------------------------------------------- */
+
+/* Globo de Erika: texto real, con su colita. */
+.globo {
+  position: relative;
+  background: #fff;
+  color: var(--color-texto);
+  border: 4px solid var(--color-texto);
+  border-radius: 36px 42px 32px 40px / 40px 34px 42px 36px;
+  padding: 16px 18px;
+  text-align: center;
+  font-weight: 600;
+  font-size: clamp(17px, 5vw, 22px);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.globo.chico {
+  font-size: 16px;
+  padding: 11px 15px;
+  border-width: 3px;
+  border-radius: 24px 28px 22px 26px;
+}
+.globo .colita {
+  position: absolute;
+  top: calc(100% - 3px);
+  left: var(--colita, 62%);
+  width: 30px;
+  height: 34px;
+  overflow: visible;
+}
+.globo.chico .colita {
+  width: 22px;
+  height: 24px;
+  top: calc(100% - 2px);
+}
+
+/* Opciones en forma de botón (radio o casilla). */
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.opciones label {
+  position: relative;
+}
+.opciones input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.opciones span {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 2px solid var(--color-texto);
+  border-radius: 22px;
+  background: #fff;
+  font-weight: 600;
+}
+.opciones input:checked + span {
+  background: var(--color-marca-800);
+  border-color: var(--color-marca-800);
+  color: #fff;
+}
+.opciones input:focus-visible + span {
+  outline: 3px solid #7fb4ff;
+  outline-offset: 2px;
+}
+
+/* Casillas grandes (permisos). */
+.casilla {
+  appearance: none;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  border: 2px solid var(--color-marca-800);
+  border-radius: 8px;
+  background: #fff center/18px no-repeat;
+}
+.casilla[type="radio"] {
+  border-radius: 50%;
+}
+.casilla:checked {
+  background-color: var(--color-marca-800);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M4 10.5l4 4 8-9'/%3E%3C/svg%3E");
+}
+
+/* Pasos con tilde (espera, verificación). */
+.pasos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  font-weight: 600;
+  font-size: 18px;
+}
+.pasos li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: #d9b5a8;
+}
+.pasos li::before {
+  content: "";
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2.5px solid currentColor;
+  background: center/16px no-repeat;
+}
+.pasos li.ya {
+  color: #fff;
+}
+.pasos li.ya::before {
+  background-color: var(--color-acento-400);
+  border-color: var(--color-acento-400);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%234A1528' stroke-width='3.5'%3E%3Cpath d='M4 10.5l4 4 8-9'/%3E%3C/svg%3E");
+}
+
+
+/* Campos de texto (como "label.tx" de la demo). */
+.campo {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+.campo input,
+.campo textarea,
+.campo select {
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 14px;
+  background: #fff;
+  border: 2px solid var(--color-marca-800);
+  border-radius: 12px;
+  color: var(--color-texto);
+  font-size: 17px;
+  font-weight: 500;
+}
+.campo [aria-invalid="true"] {
+  border-color: #a3131f;
+}
+.campo small {
+  font-weight: 500;
+  font-size: 14px;
+}
+
+/* Botón grande. Durazno con letra guindo; .oscuro: guindo con letra blanca. */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  width: 100%;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--color-acento-400);
+  color: var(--color-marca-800);
+  font-weight: 700;
+  font-size: 18px;
+  text-align: center;
+}
+.btn:hover { background: #e9b097; }
+.btn.oscuro { background: var(--color-marca-800); color: #fff; }
+.btn.oscuro:hover { background: #6b2039; }
+.btn.blanco { background: #fff; color: var(--color-marca-800); border: 2px solid var(--color-marca-800); }
+.btn.blanco:hover { background: var(--color-crema); }
+.btn:disabled { opacity: 0.6; }
+
+/* Tarjeta blanca (personas, eventos, precio). */
+.tarjeta {
+  background: #fff;
+  color: var(--color-marca-800);
+  border-radius: 20px;
+  padding: 13px 16px 14px;
+  display: grid;
+  gap: 8px;
+}
+
+/* Hoja de papel del paso "evento". */
+.papel {
+  background: #f8f3ef;
+  color: var(--color-texto);
+  padding: 18px 16px;
+  display: grid;
+  gap: 15px;
+  align-content: start;
+  box-shadow: 0 8px 18px #0006;
+}
+.papel .campo input,
+.papel .campo textarea {
+  border-color: var(--color-texto);
+  border-radius: 16px;
+  box-shadow: 5px 6px 0 #b9b2ad;
+  font-size: 16px;
+  padding-inline: 12px;
+}
+
+/* Boleto partido en dos (tipo de cuenta). */
+.boleto {
+  border: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  flex: 1;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  min-height: 300px;
+}
+.boleto label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-align: center;
+  padding: 14px 18px;
+  color: var(--color-marca-800);
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.25s;
+}
+.boleto .arriba {
+  background:
+    radial-gradient(circle at 0 100%, #0000 16px, var(--color-acento-400) 16.5px) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 100%, #0000 16px, var(--color-acento-400) 16.5px) right / 51% 100% no-repeat;
+  border-radius: 22px 22px 0 0;
+}
+.boleto .abajo {
+  background:
+    radial-gradient(circle at 0 0, #0000 16px, #fff 16.5px) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 0, #0000 16px, #fff 16.5px) right / 51% 100% no-repeat;
+  border-radius: 0 0 22px 22px;
+}
+.boleto input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.boleto strong { font-size: clamp(23px, 7vw, 28px); line-height: 1.1; }
+.boleto label > span { font-size: 18px; }
+.boleto svg { width: 50px; height: 50px; }
+.boleto .arriba:has(:checked) { transform: translateY(-7px); }
+.boleto .abajo:has(:checked) { transform: translateY(7px); }
+.boleto:has(:checked) label:not(:has(:checked)) { opacity: 0.5; }
+.boleto label:has(:focus-visible) { outline: 3px solid #7fb4ff; outline-offset: 3px; }
+
+/* Opciones de la portada, con forma de boleto (son enlaces). */
+.boleto-opcion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 120px;
+  padding: 14px 18px;
+  text-align: center;
+  color: var(--color-marca-800);
+}
+.boleto-opcion strong { font-size: clamp(23px, 7vw, 28px); line-height: 1.1; }
+.boleto-opcion span { font-size: 18px; }
+.boleto-opcion.arriba {
+  background:
+    radial-gradient(circle at 0 100%, #0000 16px, var(--color-acento-400) 16.5px) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 100%, #0000 16px, var(--color-acento-400) 16.5px) right / 51% 100% no-repeat;
+  border-radius: 22px 22px 0 0;
+}
+.boleto-opcion.abajo {
+  background:
+    radial-gradient(circle at 0 0, #0000 16px, #fff 16.5px) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 0, #0000 16px, #fff 16.5px) right / 51% 100% no-repeat;
+  border-radius: 0 0 22px 22px;
+}
+.boleto-opcion:hover strong { text-decoration: underline; }
+
+/* Presentación al entrar: la entrada T2 se parte. Solo CSS: anda aunque
+   el JavaScript tarde en cargar. Se puede saltar tocando. */
+.intro {
+  --u: min(1vw, 4.3px);
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: var(--color-marca-800);
+  overflow: hidden;
+  animation: intro-fin 0.3s 2.6s ease-in forwards;
+}
+.intro .caja { position: absolute; inset: 0; margin-inline: auto; max-width: 430px; }
+.intro .pieza {
+  position: absolute;
+  top: 50%;
+  width: calc(var(--u) * 33);
+  height: calc(var(--u) * 40);
+  margin-top: calc(var(--u) * -20);
+  z-index: 2;
+}
+.intro .pieza svg { width: 100%; height: 100%; display: block; }
+.intro .pT { right: 50%; margin-right: -0.3px; animation: intro-t 2.5s cubic-bezier(0.7, 0, 0.2, 1) forwards; }
+.intro .p2 { left: 50%; animation: intro-2 2.5s cubic-bezier(0.7, 0, 0.2, 1) forwards; }
+.intro .bT,
+.intro .b2 { position: absolute; z-index: 1; width: 0; height: calc(var(--u) * 26); animation: intro-barra 2.5s cubic-bezier(0.7, 0, 0.2, 1) forwards; }
+.intro .bT { left: 33%; top: calc(50% - var(--u) * 35); background: linear-gradient(#fff 50%, var(--color-oscuro) 50%); }
+.intro .b2 { right: 33%; top: calc(50% + var(--u) * 9); background: linear-gradient(var(--color-acento-400) 50%, var(--color-oscuro) 50%); }
+.intro .blanco { position: absolute; inset: 0; z-index: 3; background: #fff; transform: scaleY(0); animation: intro-blanco 0.4s 2.15s ease-in forwards; }
+.intro.salto { display: none; }
+@keyframes intro-t { 0% { transform: scale(0.6); opacity: 0; } 16%, 32% { transform: none; opacity: 1; } 55%, 100% { transform: translateY(calc(var(--u) * -22)); } }
+@keyframes intro-2 { 0% { transform: scale(0.6); opacity: 0; } 16%, 32% { transform: none; opacity: 1; } 55%, 100% { transform: translateY(calc(var(--u) * 22)); } }
+@keyframes intro-barra { 0%, 55% { width: 0; } 82%, 100% { width: 67%; } }
+@keyframes intro-blanco { to { transform: scaleY(1); } }
+@keyframes intro-fin { to { opacity: 0; visibility: hidden; } }
+
+/* Movimiento */
+.anima-globo { animation: pop 0.38s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.anima-erika { animation: entra 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both, flota 3.4s ease-in-out 0.5s infinite; }
+.anima-sobre { animation: vuela 2.6s ease-in-out infinite; }
+.anima-late { animation: late 1.3s infinite; }
+@keyframes pop { from { transform: scale(0.7); opacity: 0; } }
+@keyframes entra { from { transform: translateY(50px) scale(0.8); opacity: 0; } }
+@keyframes flota { 50% { transform: translateY(-7px) rotate(-1.5deg); } }
+@keyframes vuela { 0%, 100% { transform: rotate(-9deg); } 50% { transform: translate(8px, -16px) rotate(-3deg); } }
+@keyframes late { 50% { transform: scale(1.07); } }
+
+/* Si la persona pidió menos movimiento en su celular: nada se mueve. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  /* Sin movimiento, la presentación no se muestra. */
+  .intro { display: none; }
 }

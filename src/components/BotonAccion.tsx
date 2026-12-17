@@ -5,6 +5,13 @@ import type { EstadoAccion } from "@/lib/errores";
 
 type Variante = "primario" | "secundario" | "peligro";
 
+// Versión grande, con el estilo de las pantallas de Tagora.
+const GRANDES: Record<Variante, string> = {
+  primario: "btn oscuro",
+  secundario: "btn blanco",
+  peligro: "btn blanco border-red-800! text-red-800!",
+};
+
 const ESTILOS: Record<Variante, string> = {
   primario: "bg-marca-700 text-white hover:bg-marca-800",
   secundario: "border border-tinta-300 bg-white text-tinta-800 hover:bg-tinta-100",
@@ -24,6 +31,7 @@ export function BotonAccion({
   variante = "primario",
   casilla,
   pregunta,
+  grande = false,
   className = "",
 }: {
   accion: (anterior: EstadoAccion, formData: FormData) => Promise<EstadoAccion>;
@@ -32,6 +40,7 @@ export function BotonAccion({
   variante?: Variante;
   casilla?: { nombre: string; texto: string };
   pregunta?: string;
+  grande?: boolean;
   className?: string;
 }) {
   const [estado, enviar, enviando] = useActionState(accion, {});
@@ -57,17 +66,21 @@ export function BotonAccion({
       <button
         type="submit"
         disabled={enviando}
-        className={`min-h-11 w-full rounded-xl px-4 text-sm font-semibold transition disabled:opacity-60 ${ESTILOS[variante]}`}
+        className={
+          grande
+            ? GRANDES[variante]
+            : `min-h-11 w-full rounded-xl px-4 text-sm font-semibold transition disabled:opacity-60 ${ESTILOS[variante]}`
+        }
       >
         {enviando ? "Un momento…" : texto}
       </button>
       {estado.error && (
-        <p role="alert" className="mt-2 text-sm font-medium text-red-700">
+        <p role="alert" className="mt-2 rounded-lg bg-white px-2 py-1 text-sm font-semibold text-red-800">
           {estado.error}
         </p>
       )}
       {estado.ok && (
-        <p role="status" className="mt-2 text-sm font-medium text-marca-800">
+        <p role="status" className="mt-2 rounded-lg bg-white px-2 py-1 text-sm font-semibold text-marca-800">
           {estado.ok}
         </p>
       )}

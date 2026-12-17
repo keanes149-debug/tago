@@ -38,8 +38,14 @@ export function separarIntereses(valor: string): string[] {
   return lista;
 }
 
-const base = z.object({
+// Cada grupo de campos se valida por separado (el perfil se guarda paso a
+// paso) y también todo junto (validarPerfil).
+const camposDatos = {
   nombre: texto(2, 80, "Escribí tu nombre.").refine((v) => !tieneDatosDeContacto(v), MENSAJE_SIN_CONTACTO),
+  mayor_de_edad: z.literal("si", { error: "Tagora es solo para mayores de 18." }).transform(() => true as const),
+};
+
+const camposGustos = {
   intereses: z
     .string()
     .optional()
@@ -57,18 +63,15 @@ const base = z.object({
   idiomas: z
     .array(z.enum(CODIGOS_IDIOMAS, { error: "Elegí idiomas de la lista." }))
     .min(1, "Marcá al menos un idioma."),
+};
+
+const camposContacto = {
   celular: celular("Escribí un celular boliviano de 8 dígitos (ej. 71234567).", /^[67]\d{7}$/),
   emergencia_nombre: texto(2, 80, "Escribí el nombre de tu contacto de emergencia."),
   emergencia_celular: celular("Escribí un número de 8 dígitos (celular o fijo).", /^[2-7]\d{7}$/),
-  mayor_de_edad: z.literal("si", { error: "Tenés que ser mayor de 18 años." }).transform(() => true as const),
-});
+};
 
-const cliente = base.extend({
-  rol: z.literal("cliente"),
-});
-
-const companero = base.extend({
-  rol: z.literal("companero"),
+const camposEventos = {
   actividades: z
     .array(z.enum(SLUGS_ACTIVIDADES, { error: "Elegí actividades de la lista." }))
     .min(1, "Marcá al menos una actividad."),
@@ -76,6 +79,19 @@ const companero = base.extend({
     (v) => !tieneDatosDeContacto(v),
     MENSAJE_SIN_CONTACTO,
   ),
+};
+
+const MENSAJE_EMERGENCIA_DISTINTA = "El contacto de emergencia tiene que ser otra persona, con otro número.";
+
+const base = z.object({ ...camposDatos, ...camposGustos, ...camposContacto });
+
+const cliente = base.extend({
+  rol: z.literal("cliente"),
+});
+
+const companero = base.extend({
+  rol: z.literal("companero"),
+  ...camposEventos,
 });
 
 export const esquemaPerfil = z
@@ -83,9 +99,39 @@ export const esquemaPerfil = z
     error: "Elegí si querés ir a planes o acompañar.",
   })
   .refine((d) => d.emergencia_celular !== d.celular, {
-    message: "El contacto de emergencia tiene que ser otra persona, con otro número.",
+    message: MENSAJE_EMERGENCIA_DISTINTA,
     path: ["emergencia_celular"],
   });
+
+/** Los pasos del perfil, cada uno con sus campos. */
+export const esquemasPorPaso = {
+  datos: z.object(camposDatos),
+  gustos: z.object(camposGustos),
+  contacto: z.object(camposContacto).refine((d) => d.emergencia_celular !== d.celular, {
+    message: MENSAJE_EMERGENCIA_DISTINTA,
+    path: ["emergencia_celular"],
+  }),
+  eventos: z.object(camposEventos),
+};
+
+export type PasoValidable = keyof typeof esquemasPorPaso;
+
+/** Valida los campos de un solo paso. Se usa en el servidor. */
+export function validarPaso<P extends PasoValidable>(
+  paso: P,
+  crudo: Record<string, unknown>,
+):
+  | { ok: true; datos: z.output<(typeof esquemasPorPaso)[P]> }
+  | { ok: false; errores: Partial<Record<CampoPerfil, string>> } {
+  const r = esquemasPorPaso[paso].safeParse(crudo);
+  if (r.success) return { ok: true, datos: r.data as z.output<(typeof esquemasPorPaso)[P]> };
+  const errores: Partial<Record<CampoPerfil, string>> = {};
+  for (const problema of r.error.issues) {
+    const campo = (problema.path[0] ?? "nombre") as CampoPerfil;
+    if (!errores[campo]) errores[campo] = problema.message;
+  }
+  return { ok: false, errores };
+}
 
 export type Perfil = z.output<typeof esquemaPerfil>;
 export type CampoPerfil =

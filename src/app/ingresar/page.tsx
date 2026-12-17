@@ -1,7 +1,10 @@
-import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EntrarConGoogle } from "@/components/EntrarConGoogle";
-import { Logo } from "@/components/Logo";
+import { Intro } from "@/components/tagora/Intro";
+import { Pantalla } from "@/components/tagora/Pantalla";
+import { marca } from "@/config/marca";
+import { obtenerMiCuenta } from "@/lib/cuenta/datos";
 
 const ERRORES: Record<string, string> = {
   google: "No pudimos entrar con Google. Probá de nuevo.",
@@ -10,33 +13,30 @@ const ERRORES: Record<string, string> = {
 
 export default function PaginaIngresar({ searchParams }: PageProps<"/ingresar">) {
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-5 py-10">
-      <Link href="/" className="inline-block">
-        <Logo variante="claro" prioridad />
-      </Link>
-      <h1 className="mt-4 text-3xl font-extrabold text-tinta-900">Entrá a tu cuenta</h1>
-      <p className="mt-3 text-tinta-700">
-        Usamos Google para que no tengas que crear otra contraseña. No vemos tu contraseña de Google.
-      </p>
-
+    <Pantalla fondo="blanco" className="justify-center gap-3.5 px-7 text-center">
+      <Intro />
+      <h1 className="text-[38px] leading-tight font-bold">Entrá a {marca.nombre}</h1>
+      <p className="mb-3.5 text-[#6d4a55]">{marca.frase}</p>
       <Suspense>
+        <SiYaEntro />
         <MensajeError searchParams={searchParams} />
       </Suspense>
-
-      <div className="mt-6">
+      <div className="text-left">
         <EntrarConGoogle />
       </div>
-
-      <ul className="mt-8 space-y-2 text-sm text-tinta-600">
-        <li>• Tenés que tener 18 años o más.</li>
-        <li>• Después de entrar, completás tu perfil.</li>
-        <li>
-          • Antes de poder sumarte a un plan, el equipo te verifica en persona. Nunca te pedimos el carnet
-          por mensaje ni guardamos sus datos.
-        </li>
-      </ul>
-    </main>
+      <p className="text-sm text-[#6d4a55]">Solo para mayores de 18 años</p>
+      <p className="mt-4 text-sm text-[#6d4a55]">
+        Usamos Google para que no tengas que crear otra contraseña. No vemos tu contraseña.
+      </p>
+    </Pantalla>
   );
+}
+
+/** Si ya tiene sesión, no repite nada: va directo a su pantalla. */
+async function SiYaEntro() {
+  const cuenta = await obtenerMiCuenta();
+  if (cuenta) redirect(cuenta.rumbo);
+  return null;
 }
 
 async function MensajeError({ searchParams }: { searchParams: PageProps<"/ingresar">["searchParams"] }) {
@@ -44,7 +44,7 @@ async function MensajeError({ searchParams }: { searchParams: PageProps<"/ingres
   const mensaje = typeof error === "string" ? ERRORES[error] : undefined;
   if (!mensaje) return null;
   return (
-    <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-800">
+    <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-800">
       {mensaje}
     </p>
   );

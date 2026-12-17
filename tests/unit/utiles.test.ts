@@ -184,11 +184,13 @@ describe("destinoSeguro (a dónde volver después de entrar)", () => {
   it("permite solo páginas propias", () => {
     expect(destinoSeguro("/admin")).toBe("/admin");
     expect(destinoSeguro("/cuenta/perfil")).toBe("/cuenta/perfil");
-    expect(destinoSeguro("https://malo.example")).toBe("/cuenta");
-    expect(destinoSeguro("//malo.example")).toBe("/cuenta");
-    expect(destinoSeguro("/admin//malo.example")).toBe("/cuenta");
-    expect(destinoSeguro("/administrador-falso")).toBe("/cuenta");
-    expect(destinoSeguro(null)).toBe("/cuenta");
+    expect(destinoSeguro("/eventos")).toBe("/eventos");
+    expect(destinoSeguro("https://malo.example")).toBe("/inicio");
+    expect(destinoSeguro("//malo.example")).toBe("/inicio");
+    expect(destinoSeguro("/admin//malo.example")).toBe("/inicio");
+    expect(destinoSeguro("/administrador-falso")).toBe("/inicio");
+    expect(destinoSeguro("/eventosfalsos")).toBe("/inicio");
+    expect(destinoSeguro(null)).toBe("/inicio");
   });
 });
 

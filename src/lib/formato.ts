@@ -7,12 +7,14 @@ const fechaHora = new Intl.DateTimeFormat("es-BO", {
   month: "short",
   hour: "2-digit",
   minute: "2-digit",
+  hourCycle: "h23", // 19:00, no "07:00 p. m."
 });
 
 const soloHora = new Intl.DateTimeFormat("es-BO", {
   timeZone: marca.zonaHoraria,
   hour: "2-digit",
   minute: "2-digit",
+  hourCycle: "h23", // 19:00, no "07:00 p. m."
 });
 
 /** "sáb, 20 dic, 15:00 a 19:00" en hora de Bolivia. */

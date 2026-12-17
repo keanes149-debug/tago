@@ -2,13 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BotonAccion } from "@/components/BotonAccion";
-import { FormularioPermisos } from "@/components/FormularioPermisos";
-import { Logo } from "@/components/Logo";
+import { ErikaDice } from "@/components/tagora/Erika";
+import { Pantalla } from "@/components/tagora/Pantalla";
 import { nombreActividad } from "@/config/actividades";
 import { nombreIdioma } from "@/config/idiomas";
 import { salirDeCuenta } from "@/lib/auth/acciones";
 import { cancelarPedidoBorrado, pedirBorrado } from "@/lib/cuenta/acciones";
-import { type MiCuenta, obtenerMiCuenta, tienePermisos } from "@/lib/cuenta/datos";
+import { type MiCuenta, obtenerMiCuenta } from "@/lib/cuenta/datos";
+import { PASOS_PERFIL } from "@/lib/cuenta/rumbo";
 import { reglas } from "@/config/reglas";
 import { ahoraMs, rangoPlan } from "@/lib/formato";
 import { listarPlanes, type PlanFila } from "@/lib/planes/datos";
@@ -16,11 +17,11 @@ import { COLORES_TONO, etiquetaPlan } from "@/lib/planes/estado";
 
 export default function PaginaCuenta() {
   return (
-    <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6">
-      <Suspense fallback={<p className="text-tinta-600">Cargando…</p>}>
+    <Pantalla fondo="durazno">
+      <Suspense fallback={<p className="font-semibold">Cargando…</p>}>
         <Cuenta />
       </Suspense>
-    </main>
+    </Pantalla>
   );
 }
 
@@ -29,22 +30,19 @@ async function Cuenta() {
   if (!cuenta) redirect("/ingresar");
   const { perfil } = cuenta;
   if (perfil.rol === "admin") redirect("/admin");
-  // Al entrar por primera vez: completar el perfil (rol, celular, contacto, 18+).
-  if (!perfil.rol) redirect("/cuenta/perfil");
+  // Si le falta algo (tipo de cuenta, datos, permisos o un paso del perfil),
+  // va directo a ese paso.
+  if (/^\/cuenta\/(bienvenida|datos|perfil)/.test(cuenta.rumbo)) redirect(cuenta.rumbo);
+  if (!perfil.rol) redirect("/inicio");
 
   const verificado = perfil.estado_verificacion === "verificado";
 
   return (
     <>
       <header className="flex items-center justify-between gap-3">
-        <div>
-          <Link href="/" className="inline-block">
-            <Logo variante="claro" />
-          </Link>
-          <h1 className="text-2xl font-extrabold text-tinta-900">Hola, {perfil.nombre.split(" ")[0] || "👋"}</h1>
-        </div>
+        <h1 className="text-[32px] leading-tight font-bold">Hola, {perfil.nombre.split(" ")[0]}</h1>
         <form action={salirDeCuenta}>
-          <button type="submit" className="rounded-xl border border-tinta-300 bg-white px-4 py-2 text-sm font-semibold">
+          <button type="submit" className="min-h-11 rounded-xl border-2 border-marca-800 bg-white px-4 font-bold">
             Salir
           </button>
         </form>
@@ -65,20 +63,9 @@ function EstadoDeCuenta({ cuenta }: { cuenta: MiCuenta }) {
 
   if (estado === "verificado") {
     return (
-      <>
-        <div className={`${caja} bg-emerald-100`}>
-          <p className="font-bold text-emerald-900">✔ Tu cuenta está verificada</p>
-        </div>
-        {!tienePermisos(cuenta.perfil) && (
-          <div className={`${caja} bg-acento-100`}>
-            <p className="font-bold text-tinta-900">Falta un paso para usar la app</p>
-            <p className="mt-1 text-sm text-tinta-700">
-              Hasta que aceptes esto no podés publicar, aceptar ni elegir planes.
-            </p>
-            <FormularioPermisos />
-          </div>
-        )}
-      </>
+      <div className={`${caja} bg-emerald-100`}>
+        <p className="font-bold text-emerald-900">✔ Tu cuenta está verificada</p>
+      </div>
     );
   }
   if (estado === "suspendido") {
@@ -97,27 +84,16 @@ function EstadoDeCuenta({ cuenta }: { cuenta: MiCuenta }) {
       </div>
     );
   }
-  if (cuenta.faltan.length > 0) {
-    return (
-      <div className={`${caja} bg-acento-100`}>
-        <p className="font-bold text-tinta-900">Completá tu perfil</p>
-        <p className="mt-1 text-tinta-700">Te falta: {cuenta.faltan.join(", ")}.</p>
-        <Link
-          href="/cuenta/perfil"
-          className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-marca-700 font-bold text-white"
-        >
-          Completar perfil
-        </Link>
-      </div>
-    );
-  }
   return (
-    <div className={`${caja} bg-acento-100`}>
-      <p className="font-bold text-tinta-900">Tu cuenta está en revisión</p>
-      <p className="mt-1 text-tinta-700">
-        Te vamos a escribir por WhatsApp para coordinar una reunión corta en persona, en un lugar público. Llevá tu
-        carnet para mostrarlo: no lo fotografiamos ni guardamos sus datos. Hasta entonces solo podés editar tu perfil.
+    <div className={`${caja} bg-white`}>
+      <p className="font-bold">Tu cuenta está en revisión</p>
+      <p className="mt-1">
+        Te vamos a escribir por WhatsApp para coordinar una charla corta en persona, en un lugar público. Hasta
+        entonces solo podés editar tu perfil.
       </p>
+      <Link href="/cuenta/verificacion" className="btn oscuro mt-3">
+        Ver los pasos
+      </Link>
     </div>
   );
 }
@@ -130,40 +106,35 @@ async function Planes({ rol }: { rol: "cliente" | "companero" }) {
   if (rol === "cliente") {
     return (
       <section className="mt-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-extrabold text-tinta-900">Mis planes</h2>
-          <Link href="/planes/nuevo" className="rounded-xl bg-marca-700 px-4 py-2 text-sm font-bold text-white">
-            Publicar plan
-          </Link>
-        </div>
+        <ErikaDice pose="saluda" ancho={92}>
+          ¿Tenés un evento? Contame dónde es
+        </ErikaDice>
+        <Link href="/planes/nuevo" className="btn oscuro mt-1">
+          Nuevo plan
+        </Link>
+        <h2 className="mt-6 text-2xl font-bold">Mis planes</h2>
         <ListaPlanes planes={planes} yo={yo} respuestas={misRespuestas} vacio="Todavía no publicaste ningún plan." />
       </section>
     );
   }
 
-  const mios = planes.filter((p) => p.companero_id === yo);
-  // Abierto hasta una hora antes del inicio.
+  // Los planes abiertos están en "Eventos para vos"; acá, el resto.
   const limite = ahoraMs() + reglas.cierreAntesDelInicioMinutos * 60_000;
-  const paraMi = planes.filter((p) => p.companero_id !== yo && p.estado === "solicitada" && new Date(p.inicio).getTime() > limite);
-  const otros = planes.filter((p) => !mios.includes(p) && !paraMi.includes(p));
+  const anteriores = planes.filter(
+    (p) => !(p.estado === "solicitada" && new Date(p.inicio).getTime() > limite) && !(p.companero_id === yo && p.estado === "aceptada"),
+  );
   return (
-    <>
-      <section className="mt-6">
-        <h2 className="text-xl font-extrabold text-tinta-900">Planes para vos</h2>
-        <p className="mt-1 text-sm text-tinta-600">Aceptá solo si querés. Decir que no no tiene ningún castigo.</p>
-        <ListaPlanes planes={paraMi} yo={yo} respuestas={misRespuestas} vacio="Ahora no hay planes nuevos de tus actividades." />
-      </section>
-      <section className="mt-6">
-        <h2 className="text-xl font-extrabold text-tinta-900">Planes donde te eligieron</h2>
-        <ListaPlanes planes={mios} yo={yo} respuestas={misRespuestas} vacio="Todavía no te eligieron para ningún plan." />
-      </section>
-      {otros.length > 0 && (
-        <section className="mt-6">
-          <h2 className="text-lg font-bold text-tinta-700">Anteriores</h2>
-          <ListaPlanes planes={otros} yo={yo} respuestas={misRespuestas} vacio="" />
-        </section>
+    <section className="mt-6">
+      <Link href="/eventos" className="btn oscuro">
+        Ver eventos para vos
+      </Link>
+      {anteriores.length > 0 && (
+        <>
+          <h2 className="mt-6 text-xl font-bold">Anteriores</h2>
+          <ListaPlanes planes={anteriores} yo={yo} respuestas={misRespuestas} vacio="" />
+        </>
       )}
-    </>
+    </section>
   );
 }
 
@@ -178,14 +149,14 @@ function ListaPlanes({
   respuestas: Record<string, "aceptada" | "rechazada" | "retirada">;
   vacio: string;
 }) {
-  if (planes.length === 0) return vacio ? <p className="mt-3 rounded-2xl bg-white p-4 text-tinta-600">{vacio}</p> : null;
+  if (planes.length === 0) return vacio ? <p className="mt-3 rounded-2xl bg-white p-4">{vacio}</p> : null;
   return (
     <ul className="mt-3 space-y-3">
       {planes.map((p) => {
         const etiqueta = etiquetaPlan(p, yo, respuestas[p.id] ?? null);
         return (
           <li key={p.id}>
-            <Link href={`/planes/${p.id}`} className="block rounded-2xl bg-white p-4 shadow-sm hover:bg-tinta-100">
+            <Link href={`/planes/${p.id}`} className="block rounded-[20px] bg-white p-4 text-texto hover:bg-crema">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-bold text-tinta-900">{nombreActividad(p.actividad)}</p>
                 <span className={`rounded-full px-3 py-1 text-xs font-bold ${COLORES_TONO[etiqueta.tono]}`}>
@@ -202,11 +173,18 @@ function ListaPlanes({
   );
 }
 
+const NOMBRE_PASO = {
+  foto: "Foto",
+  gustos: "Idiomas e intereses",
+  contacto: "Celular y contacto de emergencia",
+  eventos: "Eventos y horario",
+} as const;
+
 function Resumen({ cuenta }: { cuenta: MiCuenta }) {
   const { perfil, privados } = cuenta;
   const esCompanero = perfil.rol === "companero";
   return (
-    <section className="mt-8 rounded-2xl bg-white p-5 shadow-sm">
+    <section className="mt-8 rounded-[20px] bg-white p-5 text-texto">
       <div className="flex items-center gap-4">
         {cuenta.fotoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -240,12 +218,18 @@ function Resumen({ cuenta }: { cuenta: MiCuenta }) {
           Contacto de emergencia: {privados ? `${privados.emergencia_nombre} (${privados.emergencia_celular})` : "—"}
         </p>
       </div>
-      <Link
-        href="/cuenta/perfil"
-        className="mt-4 flex min-h-11 items-center justify-center rounded-xl border border-tinta-300 font-semibold"
-      >
-        Editar perfil
-      </Link>
+      <h3 className="mt-5 font-bold">Editar</h3>
+      <ul className="mt-2 grid gap-2">
+        {[["/cuenta/datos", "Nombre y permisos"], ...PASOS_PERFIL[esCompanero ? "companero" : "cliente"].map((paso) => [`/cuenta/perfil/${paso}`, NOMBRE_PASO[paso]])].map(
+          ([href, texto]) => (
+            <li key={href}>
+              <Link href={href} className="flex min-h-11 items-center rounded-xl border-2 border-marca-800 px-4 font-semibold hover:bg-crema">
+                {texto}
+              </Link>
+            </li>
+          ),
+        )}
+      </ul>
 
       <div className="mt-6 border-t border-tinta-100 pt-4">
         {perfil.borrado_solicitado_en ? (
