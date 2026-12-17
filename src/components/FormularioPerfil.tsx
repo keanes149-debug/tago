@@ -93,7 +93,7 @@ export function FormularioPerfil({ guardado }: { guardado: ValoresPerfil }) {
               <label
                 key={valor}
                 className={`flex min-h-14 cursor-pointer items-center justify-center rounded-xl border-2 px-2 text-center text-sm font-semibold ${
-                  rol === valor ? "border-verde-700 bg-verde-50 text-verde-900" : "border-tinta-300 bg-white"
+                  rol === valor ? "border-marca-700 bg-marca-50 text-marca-900" : "border-tinta-300 bg-white"
                 }`}
               >
                 <input
@@ -145,7 +145,7 @@ export function FormularioPerfil({ guardado }: { guardado: ValoresPerfil }) {
         <div className="grid grid-cols-2 gap-1">
           {IDIOMAS.map((i) => (
             <label key={i.codigo} className="flex min-h-10 items-center gap-2">
-              <input type="checkbox" name="idiomas" value={i.codigo} defaultChecked={lista("idiomas").includes(i.codigo)} className="size-5 accent-verde-700" />
+              <input type="checkbox" name="idiomas" value={i.codigo} defaultChecked={lista("idiomas").includes(i.codigo)} className="size-5 accent-marca-700" />
               {i.nombre}
             </label>
           ))}
@@ -158,13 +158,13 @@ export function FormularioPerfil({ guardado }: { guardado: ValoresPerfil }) {
       </Campo>
 
       {rol === "companero" && (
-        <div className="space-y-5 rounded-2xl bg-verde-50 p-4">
+        <div className="space-y-5 rounded-2xl bg-marca-50 p-4">
           <fieldset>
             <legend className="mb-1 font-semibold text-tinta-800">¿A qué planes te sumás?</legend>
             <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
               {ACTIVIDADES.map((a) => (
                 <label key={a.slug} className="flex min-h-10 items-center gap-2">
-                  <input type="checkbox" name="actividades" value={a.slug} defaultChecked={lista("actividades").includes(a.slug)} className="size-5 accent-verde-700" />
+                  <input type="checkbox" name="actividades" value={a.slug} defaultChecked={lista("actividades").includes(a.slug)} className="size-5 accent-marca-700" />
                   {a.nombre}
                 </label>
               ))}
@@ -195,14 +195,14 @@ export function FormularioPerfil({ guardado }: { guardado: ValoresPerfil }) {
 
       <div>
         <label className="flex items-start gap-3">
-          <input type="checkbox" name="mayor_de_edad" value="si" required defaultChecked={guardado.mayor_de_edad || v("mayor_de_edad") === "si"} className="mt-0.5 size-6 shrink-0 accent-verde-700" />
+          <input type="checkbox" name="mayor_de_edad" value="si" required defaultChecked={guardado.mayor_de_edad || v("mayor_de_edad") === "si"} className="mt-0.5 size-6 shrink-0 accent-marca-700" />
           <span>Tengo 18 años o más.</span>
         </label>
         <Error texto={errores.mayor_de_edad} />
       </div>
 
       {guardado.verificado && (
-        <p className="rounded-xl bg-sol-100 p-3 text-sm text-tinta-800">
+        <p className="rounded-xl bg-acento-100 p-3 text-sm text-tinta-800">
           Si cambiás tu foto, tu nombre, tus intereses o tu horario, tu cuenta vuelve a revisión y se cancelan tus
           planes futuros.
         </p>
@@ -217,7 +217,7 @@ export function FormularioPerfil({ guardado }: { guardado: ValoresPerfil }) {
       <button
         type="submit"
         disabled={enviando || procesando}
-        className="min-h-14 w-full rounded-2xl bg-verde-700 text-lg font-bold text-white hover:bg-verde-800 disabled:opacity-60"
+        className="min-h-14 w-full rounded-2xl bg-marca-700 text-lg font-bold text-white hover:bg-marca-800 disabled:opacity-60"
       >
         {enviando ? "Guardando…" : "Guardar perfil"}
       </button>
@@ -226,7 +226,7 @@ export function FormularioPerfil({ guardado }: { guardado: ValoresPerfil }) {
 }
 
 function input(error?: string) {
-  return `block min-h-12 w-full rounded-xl border bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-verde-600 ${
+  return `block min-h-12 w-full rounded-xl border bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-marca-600 ${
     error ? "border-red-500" : "border-tinta-300"
   }`;
 }

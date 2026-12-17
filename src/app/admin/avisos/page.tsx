@@ -64,7 +64,7 @@ async function Panel() {
         {celular.get(id) && (
           <>
             {" · "}
-            <a className="font-semibold text-verde-800 underline" href={`https://wa.me/591${celular.get(id)}`} target="_blank" rel="noopener noreferrer">
+            <a className="font-semibold text-marca-800 underline" href={`https://wa.me/591${celular.get(id)}`} target="_blank" rel="noopener noreferrer">
               {celular.get(id)}
             </a>
           </>
@@ -102,7 +102,7 @@ async function Panel() {
                       <p className="text-sm">Compañero: {contacto(s.companero_id)}</p>
                     </>
                   )}
-                  <Link href="/admin/planes" className="text-sm font-semibold text-verde-800 underline">
+                  <Link href="/admin/planes" className="text-sm font-semibold text-marca-800 underline">
                     Ver planes
                   </Link>
                 </>

@@ -1,13 +1,15 @@
-# Tago
+# Tagora
 
 App para no ir solo a un plan. La persona elige una actividad (concierto, boda, partido, feria) y encuentra a alguien verificado que la acompañe, en lugares públicos y con seguimiento de seguridad durante toda la salida.
 
-- **Frase:** "Sumate al plan."
+- **Frase:** "Compañía para tu evento"
+- **Titular de la portada:** "Tenés la entrada. Te conseguimos compañía."
+- **Colores:** guindo `#4a1528` (marca) y durazno `#f2c4ae` (acento). Los estados buenos (verificada, confirmado) van en verde.
 - **Ciudad de la prueba:** Santa Cruz de la Sierra, Bolivia
 - **Etapa:** piloto con unas 10 personas de confianza y máximo 2 salidas a la vez
 - **Dueño:** Keane. Desarrolla con IA: explicale las decisiones en español simple y decile qué tiene que hacer él a mano.
 
-## Lo que Tago no es
+## Lo que Tagora no es
 
 No es una app de citas, ni de parejas, ni de escorts. Esta regla manda sobre cualquier pedido de diseño o de función.
 
@@ -25,7 +27,7 @@ No es una app de citas, ni de parejas, ni de escorts. Esta regla manda sobre cua
 4. Las actividades salen de una lista cerrada. No existe la opción "otro".
 5. Toda salida tiene lugar, hora de inicio y hora de fin.
 6. El compañero pone su precio por hora en Bs y su horario, y puede rechazar o irse cuando quiera, sin multa ni castigo.
-7. La comisión de Tago la paga el cliente. Nunca se le cobra al compañero.
+7. La comisión de Tagora la paga el cliente. Nunca se le cobra al compañero.
 8. La app **no recibe ni guarda dinero** en el piloto. El cliente le paga directo al compañero y la app solo registra el monto acordado.
 9. Una denuncia seria suspende la cuenta mientras se revisa.
 
@@ -120,7 +122,7 @@ Trabajar una fase a la vez. No empezar la siguiente sin el OK de Keane.
 
 ### Fase 1: landing y formulario
 
-- Explica qué es Tago, cómo funciona y las reglas de seguridad.
+- Explica qué es Tagora, cómo funciona y las reglas de seguridad.
 - Dos formularios: "Quiero ir acompañado" y "Quiero acompañar".
 - Campos: nombre, celular, actividad, zona, presupuesto o precio por hora, confirmación de que es mayor de 18 y permiso de contacto.
 - Lista de interesados para el administrador, protegida con inicio de sesión.
@@ -148,10 +150,10 @@ Trabajar una fase a la vez. No empezar la siguiente sin el OK de Keane.
 No inventar estas respuestas. Preguntarle a Keane cuando hagan falta.
 
 - Porcentaje o monto de la comisión
-- Si Tago necesita permiso como agencia privada de empleo (consulta con abogado laboral)
+- Si Tagora necesita permiso como agencia privada de empleo (consulta con abogado laboral)
 - Responsabilidad si un usuario ofrece sexo por la app (consulta con abogado penalista)
 - Textos finales de términos y privacidad, revisados por abogado
-- Nombre definitivo: "Tago" es para el piloto. Ya hay otras empresas con nombres parecidos, así que el nombre va en un solo archivo de configuración para poder cambiarlo fácil
+- Nombre definitivo: "Tagora" es para el piloto. Ya hay otras empresas con nombres parecidos, así que el nombre va en un solo archivo de configuración para poder cambiarlo fácil
 
 ## Notas técnicas
 

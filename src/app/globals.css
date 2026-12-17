@@ -1,18 +1,23 @@
 @import "tailwindcss";
 
-/* Verde y blanco, como la bandera de Santa Cruz. Sin rosas ni corazones. */
-@theme {
-  --color-verde-50: #effaf3;
-  --color-verde-100: #d8f3e2;
-  --color-verde-200: #b3e6c8;
-  --color-verde-600: #198754;
-  --color-verde-700: #146c43;
-  --color-verde-800: #0f5132;
-  --color-verde-900: #0a3622;
+/* La carpeta diseno/ es solo de consulta: Tailwind no la lee. */
+@source not "../../diseno";
 
-  --color-sol-100: #fff3cd;
-  --color-sol-400: #ffc107;
-  --color-sol-500: #e0a800;
+/* Guindo y durazno, los colores de Tagora. Sin rosas ni corazones.
+   Los estados buenos (verificada, confirmado) van en verde (emerald) de
+   Tailwind, para que no se confundan con "en espera" ni con un error. */
+@theme {
+  --color-marca-50: #fbf1ec;
+  --color-marca-100: #f6dfd4;
+  --color-marca-200: #ebc4b2;
+  --color-marca-600: #8a3350;
+  --color-marca-700: #6b2039;
+  --color-marca-800: #4a1528;
+  --color-marca-900: #330c1a;
+
+  --color-acento-100: #fdede4;
+  --color-acento-400: #f2c4ae;
+  --color-acento-500: #e9b097;
 
   --color-tinta-100: #f1f3f5;
   --color-tinta-300: #ced4da;

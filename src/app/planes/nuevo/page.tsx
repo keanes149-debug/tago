@@ -9,7 +9,7 @@ import { sumarDias } from "@/lib/planes/esquema";
 export default function PaginaNuevoPlan() {
   return (
     <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6">
-      <Link href="/cuenta" className="text-sm font-semibold text-verde-700">
+      <Link href="/cuenta" className="text-sm font-semibold text-marca-700">
         ← Mi cuenta
       </Link>
       <h1 className="mt-2 text-2xl font-extrabold text-tinta-900">Publicar un plan</h1>

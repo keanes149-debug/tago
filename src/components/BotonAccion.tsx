@@ -6,7 +6,7 @@ import type { EstadoAccion } from "@/lib/errores";
 type Variante = "primario" | "secundario" | "peligro";
 
 const ESTILOS: Record<Variante, string> = {
-  primario: "bg-verde-700 text-white hover:bg-verde-800",
+  primario: "bg-marca-700 text-white hover:bg-marca-800",
   secundario: "border border-tinta-300 bg-white text-tinta-800 hover:bg-tinta-100",
   peligro: "border border-red-300 bg-white text-red-800 hover:bg-red-50",
 };
@@ -50,7 +50,7 @@ export function BotonAccion({
       ))}
       {casilla && (
         <label htmlFor={idCasilla} className="mb-2 flex items-start gap-2 text-sm text-tinta-700">
-          <input id={idCasilla} type="checkbox" name={casilla.nombre} value="si" required className="mt-0.5 size-5 shrink-0 accent-verde-700" />
+          <input id={idCasilla} type="checkbox" name={casilla.nombre} value="si" required className="mt-0.5 size-5 shrink-0 accent-marca-700" />
           <span>{casilla.texto}</span>
         </label>
       )}
@@ -67,7 +67,7 @@ export function BotonAccion({
         </p>
       )}
       {estado.ok && (
-        <p role="status" className="mt-2 text-sm font-medium text-verde-800">
+        <p role="status" className="mt-2 text-sm font-medium text-marca-800">
           {estado.ok}
         </p>
       )}

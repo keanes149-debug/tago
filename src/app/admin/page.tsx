@@ -70,7 +70,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/admin">["sear
             href={f.valor === "todos" ? "/admin" : `/admin?tipo=${f.valor}`}
             aria-current={filtro === f.valor ? "page" : undefined}
             className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ${
-              filtro === f.valor ? "bg-verde-700 text-white" : "bg-white text-tinta-700"
+              filtro === f.valor ? "bg-marca-700 text-white" : "bg-white text-tinta-700"
             }`}
           >
             {f.texto}
@@ -112,7 +112,7 @@ function Tarjeta({ persona: p }: { persona: Fila }) {
         <p className="text-lg font-bold text-tinta-900">{p.nombre}</p>
         <span
           className={`rounded-full px-3 py-1 text-xs font-bold ${
-            esCliente ? "bg-sol-100 text-tinta-800" : "bg-verde-100 text-verde-900"
+            esCliente ? "bg-acento-100 text-tinta-800" : "bg-emerald-100 text-emerald-900"
           }`}
         >
           {esCliente ? "Quiere ir" : "Quiere acompañar"}
@@ -133,7 +133,7 @@ function Tarjeta({ persona: p }: { persona: Fila }) {
           href={`https://wa.me/591${p.celular}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-verde-700 px-3 font-semibold text-white"
+          className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-marca-700 px-3 font-semibold text-white"
         >
           WhatsApp {p.celular}
         </a>

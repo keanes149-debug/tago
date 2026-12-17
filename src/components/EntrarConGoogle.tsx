@@ -25,7 +25,7 @@ export function EntrarConGoogle({ siguiente = "/cuenta" }: { siguiente?: string 
 
   if (app) {
     return (
-      <div className="rounded-2xl border border-sol-400 bg-sol-100 p-5" role="alert">
+      <div className="rounded-2xl border border-acento-400 bg-acento-100 p-5" role="alert">
         <p className="font-bold text-tinta-900">Abrí esta página en el navegador</p>
         <p className="mt-2 text-tinta-700">
           Estás dentro de {app}, y ahí Google no deja entrar. Abrí la página en Chrome o Safari.
@@ -33,7 +33,7 @@ export function EntrarConGoogle({ siguiente = "/cuenta" }: { siguiente?: string 
         {android ? (
           <a
             href={enlaceAbrirEnNavegador(url)}
-            className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-verde-700 px-4 font-bold text-white"
+            className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-marca-700 px-4 font-bold text-white"
           >
             Abrir en el navegador
           </a>

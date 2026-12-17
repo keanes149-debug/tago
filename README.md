@@ -1,6 +1,12 @@
-# Tago · piloto
+# Tagora · piloto
 
-"Sumate al plan." Las reglas del proyecto están en [CLAUDE.md](CLAUDE.md).
+"Compañía para tu evento." Las reglas del proyecto están en [CLAUDE.md](CLAUDE.md).
+
+El repositorio, Vercel (`tago-seven.vercel.app`), Supabase (`tago-piloto`) y Google siguen llamándose `tago`: solo cambió el nombre que ve la gente.
+
+- Colores: guindo `#4a1528` (marca) y durazno `#f2c4ae` (acento). Los estados buenos van en verde (`emerald` de Tailwind).
+- Logos: `public/logo-oscuro.svg` (sobre fondo guindo) y `public/logo-claro.svg` (sobre fondo blanco).
+- La carpeta `diseno/` tiene el prototipo y los mensajes de trabajo. Es solo de consulta: no entra en el build.
 
 ## Qué hay en la Fase 1
 
@@ -106,5 +112,5 @@ Corre las pruebas de formularios, fotos y horarios. Las pruebas de permisos de l
 
 ## Dónde cambiar cosas
 
-- Nombre de la app, frase y colores: `src/config/marca.ts` (el nombre vive solo ahí).
+- Nombre de la app, frase y titular: `src/config/marca.ts` (el nombre vive solo ahí). Colores: `src/app/globals.css`.
 - Lista de actividades: `src/config/actividades.ts` **y** la tabla `actividades` de la base (una prueba revisa que coincidan).

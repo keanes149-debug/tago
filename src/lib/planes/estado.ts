@@ -42,8 +42,8 @@ export function etiquetaPlan(
 }
 
 export const COLORES_TONO: Record<Tono, string> = {
-  espera: "bg-sol-100 text-tinta-800",
-  bien: "bg-verde-100 text-verde-900",
+  espera: "bg-acento-100 text-tinta-800",
+  bien: "bg-emerald-100 text-emerald-900",
   apagado: "bg-tinta-100 text-tinta-600",
-  alerta: "bg-verde-700 text-white",
+  alerta: "bg-marca-700 text-white",
 };

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { EntrarConGoogle } from "@/components/EntrarConGoogle";
-import { marca } from "@/config/marca";
+import { Logo } from "@/components/Logo";
 
 const ERRORES: Record<string, string> = {
   google: "No pudimos entrar con Google. Probá de nuevo.",
@@ -11,8 +11,8 @@ const ERRORES: Record<string, string> = {
 export default function PaginaIngresar({ searchParams }: PageProps<"/ingresar">) {
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-5 py-10">
-      <Link href="/" className="font-bold text-verde-700">
-        {marca.nombre}
+      <Link href="/" className="inline-block">
+        <Logo variante="claro" prioridad />
       </Link>
       <h1 className="mt-4 text-3xl font-extrabold text-tinta-900">Entrá a tu cuenta</h1>
       <p className="mt-3 text-tinta-700">

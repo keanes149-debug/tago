@@ -32,7 +32,7 @@ export async function EncabezadoAdmin({
     <>
       <header className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-bold text-verde-700">{marca.nombre} · Admin</p>
+          <p className="text-sm font-bold text-marca-700">{marca.nombre} · Admin</p>
           <h1 className="text-2xl font-extrabold text-tinta-900">{titulo}</h1>
         </div>
         <BotonSalir />

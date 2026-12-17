@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Carpeta de diseño: solo de consulta, no es código de la app.
+    "diseno/**",
   ]),
 ]);
 

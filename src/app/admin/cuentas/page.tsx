@@ -21,8 +21,8 @@ const FILTROS = [
 type Filtro = (typeof FILTROS)[number]["valor"];
 
 const ESTADOS: Record<string, { texto: string; clase: string }> = {
-  pendiente: { texto: "Por verificar", clase: "bg-sol-100 text-tinta-800" },
-  verificado: { texto: "Verificada", clase: "bg-verde-100 text-verde-900" },
+  pendiente: { texto: "Por verificar", clase: "bg-acento-100 text-tinta-800" },
+  verificado: { texto: "Verificada", clase: "bg-emerald-100 text-emerald-900" },
   suspendido: { texto: "Suspendida", clase: "bg-red-100 text-red-900" },
   rechazado: { texto: "Rechazada", clase: "bg-tinta-100 text-tinta-700" },
 };
@@ -77,7 +77,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/admin/cuentas
             key={f.valor}
             href={`/admin/cuentas?estado=${f.valor}`}
             aria-current={filtro === f.valor ? "page" : undefined}
-            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ${filtro === f.valor ? "bg-verde-700 text-white" : "bg-white text-tinta-700"}`}
+            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ${filtro === f.valor ? "bg-marca-700 text-white" : "bg-white text-tinta-700"}`}
           >
             {f.texto}
           </Link>
@@ -124,7 +124,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/admin/cuentas
                   </p>
                   <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
                     <dt className="text-tinta-500">Celular</dt>
-                    <dd>{priv ? <a className="font-semibold text-verde-800 underline" href={`https://wa.me/591${priv.celular}`} target="_blank" rel="noopener noreferrer">{priv.celular}</a> : "—"}</dd>
+                    <dd>{priv ? <a className="font-semibold text-marca-800 underline" href={`https://wa.me/591${priv.celular}`} target="_blank" rel="noopener noreferrer">{priv.celular}</a> : "—"}</dd>
                     <dt className="text-tinta-500">Emergencia</dt>
                     <dd>{priv ? `${priv.emergencia_nombre} · ${priv.emergencia_celular}` : "—"}</dd>
                     <dt className="text-tinta-500">Idiomas</dt>
@@ -146,7 +146,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/admin/cuentas
               </div>
 
               {faltan.length > 0 && (
-                <p className="mt-3 rounded-xl bg-sol-100 p-2 text-sm">Perfil incompleto. Falta: {faltan.join(", ")}.</p>
+                <p className="mt-3 rounded-xl bg-acento-100 p-2 text-sm">Perfil incompleto. Falta: {faltan.join(", ")}.</p>
               )}
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">

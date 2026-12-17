@@ -12,7 +12,7 @@ import { COLORES_TONO, etiquetaPlan } from "@/lib/planes/estado";
 export default function PaginaPlan({ params }: PageProps<"/planes/[id]">) {
   return (
     <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6">
-      <Link href="/cuenta" className="text-sm font-semibold text-verde-700">
+      <Link href="/cuenta" className="text-sm font-semibold text-marca-700">
         ← Mi cuenta
       </Link>
       <Suspense fallback={<p className="mt-6 text-tinta-600">Cargando…</p>}>
@@ -92,7 +92,7 @@ function VistaCliente({
     const persona = personas.find((p) => p.id === elegido);
     return (
       <section className="mt-5 space-y-4">
-        <p className="rounded-2xl bg-verde-50 p-4 font-medium text-verde-900">{MENSAJE_WHATSAPP}</p>
+        <p className="rounded-2xl bg-marca-50 p-4 font-medium text-marca-900">{MENSAJE_WHATSAPP}</p>
         {persona && <TarjetaPersona persona={persona} />}
         <BotonAccion accion={cancelarPlan} campos={{ salida: planId }} texto="Cancelar el plan" variante="peligro" pregunta="¿Seguro que querés cancelar el plan?" />
       </section>
@@ -103,7 +103,7 @@ function VistaCliente({
   return (
     <section className="mt-5 space-y-4">
       {!lugarAprobado ? (
-        <p className="rounded-2xl bg-sol-100 p-4 text-tinta-800">
+        <p className="rounded-2xl bg-acento-100 p-4 text-tinta-800">
           El equipo está revisando el lugar. Cuando lo apruebe, el plan les llega a los compañeros de esa actividad.
         </p>
       ) : personas.length === 0 ? (
@@ -155,7 +155,7 @@ function VistaCompanero({
   if (soyElegido && estado === "aceptada") {
     return (
       <section className="mt-5 space-y-4">
-        <p className="rounded-2xl bg-verde-50 p-4 font-medium text-verde-900">¡Te eligieron! {MENSAJE_WHATSAPP}</p>
+        <p className="rounded-2xl bg-marca-50 p-4 font-medium text-marca-900">¡Te eligieron! {MENSAJE_WHATSAPP}</p>
         {personas[0] && <TarjetaPersona persona={personas[0]} />}
         <p className="text-sm text-tinta-600">Si algo no te cierra, podés cancelar sin ningún castigo.</p>
         <BotonAccion accion={cancelarPlan} campos={{ salida: planId }} texto="Cancelar el plan" variante="peligro" pregunta="¿Seguro que querés cancelar? No hay castigo." />
@@ -199,7 +199,7 @@ function TarjetaPersona({ persona: p, precio, monto }: { persona: PersonaVisible
         <p className="text-tinta-700">Habla: {p.idiomas.map(nombreIdioma).join(", ")}</p>
         {p.intereses.length > 0 && <p className="text-tinta-700">Le gusta: {p.intereses.join(", ")}</p>}
         {precio !== undefined && (
-          <p className="mt-1 font-semibold text-verde-900">
+          <p className="mt-1 font-semibold text-marca-900">
             {precio} Bs por hora{monto !== undefined ? ` · ${monto} Bs en total` : ""}
           </p>
         )}

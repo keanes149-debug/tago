@@ -1,11 +1,11 @@
 import { EntrarConGoogle } from "@/components/EntrarConGoogle";
-import { marca } from "@/config/marca";
+import { Logo } from "@/components/Logo";
 import { FormularioIngreso } from "./FormularioIngreso";
 
 export default function PaginaIngreso() {
   return (
     <main className="mx-auto max-w-sm px-5 py-16">
-      <p className="font-bold text-verde-700">{marca.nombre}</p>
+      <Logo variante="claro" prioridad />
       <h1 className="mt-2 text-2xl font-extrabold text-tinta-900">Ingreso del administrador</h1>
       <div className="mt-6">
         <EntrarConGoogle siguiente="/admin" />

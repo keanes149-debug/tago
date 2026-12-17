@@ -66,7 +66,7 @@ export function FormularioPlan({ fechaMinima }: { fechaMinima: string }) {
       <button
         type="submit"
         disabled={enviando}
-        className="min-h-14 w-full rounded-2xl bg-verde-700 text-lg font-bold text-white hover:bg-verde-800 disabled:opacity-60"
+        className="min-h-14 w-full rounded-2xl bg-marca-700 text-lg font-bold text-white hover:bg-marca-800 disabled:opacity-60"
       >
         {enviando ? "Publicando…" : "Publicar plan"}
       </button>
@@ -75,7 +75,7 @@ export function FormularioPlan({ fechaMinima }: { fechaMinima: string }) {
 }
 
 function input(error?: string) {
-  return `block min-h-12 w-full rounded-xl border bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-verde-600 ${
+  return `block min-h-12 w-full rounded-xl border bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-marca-600 ${
     error ? "border-red-500" : "border-tinta-300"
   }`;
 }

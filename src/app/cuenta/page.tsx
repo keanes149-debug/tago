@@ -2,9 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BotonAccion } from "@/components/BotonAccion";
+import { Logo } from "@/components/Logo";
 import { nombreActividad } from "@/config/actividades";
 import { nombreIdioma } from "@/config/idiomas";
-import { marca } from "@/config/marca";
 import { salirDeCuenta } from "@/lib/auth/acciones";
 import { cancelarPedidoBorrado, pedirBorrado } from "@/lib/cuenta/acciones";
 import { type MiCuenta, obtenerMiCuenta } from "@/lib/cuenta/datos";
@@ -36,8 +36,8 @@ async function Cuenta() {
     <>
       <header className="flex items-center justify-between gap-3">
         <div>
-          <Link href="/" className="text-sm font-bold text-verde-700">
-            {marca.nombre}
+          <Link href="/" className="inline-block">
+            <Logo variante="claro" />
           </Link>
           <h1 className="text-2xl font-extrabold text-tinta-900">Hola, {perfil.nombre.split(" ")[0] || "👋"}</h1>
         </div>
@@ -63,8 +63,8 @@ function EstadoDeCuenta({ cuenta }: { cuenta: MiCuenta }) {
 
   if (estado === "verificado") {
     return (
-      <div className={`${caja} bg-verde-50`}>
-        <p className="font-bold text-verde-900">✔ Tu cuenta está verificada</p>
+      <div className={`${caja} bg-marca-50`}>
+        <p className="font-bold text-marca-900">✔ Tu cuenta está verificada</p>
       </div>
     );
   }
@@ -86,12 +86,12 @@ function EstadoDeCuenta({ cuenta }: { cuenta: MiCuenta }) {
   }
   if (cuenta.faltan.length > 0) {
     return (
-      <div className={`${caja} bg-sol-100`}>
+      <div className={`${caja} bg-acento-100`}>
         <p className="font-bold text-tinta-900">Completá tu perfil</p>
         <p className="mt-1 text-tinta-700">Te falta: {cuenta.faltan.join(", ")}.</p>
         <Link
           href="/cuenta/perfil"
-          className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-verde-700 font-bold text-white"
+          className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-marca-700 font-bold text-white"
         >
           Completar perfil
         </Link>
@@ -99,7 +99,7 @@ function EstadoDeCuenta({ cuenta }: { cuenta: MiCuenta }) {
     );
   }
   return (
-    <div className={`${caja} bg-sol-100`}>
+    <div className={`${caja} bg-acento-100`}>
       <p className="font-bold text-tinta-900">Tu cuenta está en revisión</p>
       <p className="mt-1 text-tinta-700">
         Te vamos a escribir por WhatsApp para coordinar una reunión corta en persona, en un lugar público. Llevá tu
@@ -119,7 +119,7 @@ async function Planes({ rol }: { rol: "cliente" | "companero" }) {
       <section className="mt-6">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-extrabold text-tinta-900">Mis planes</h2>
-          <Link href="/planes/nuevo" className="rounded-xl bg-verde-700 px-4 py-2 text-sm font-bold text-white">
+          <Link href="/planes/nuevo" className="rounded-xl bg-marca-700 px-4 py-2 text-sm font-bold text-white">
             Publicar plan
           </Link>
         </div>

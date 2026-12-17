@@ -8,7 +8,7 @@ const inicial: EstadoIngreso = {};
 export function FormularioIngreso() {
   const [estado, enviar, enviando] = useActionState(ingresar, inicial);
   const input =
-    "block min-h-12 w-full rounded-xl border border-tinta-300 bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-verde-600";
+    "block min-h-12 w-full rounded-xl border border-tinta-300 bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-marca-600";
 
   return (
     <form action={enviar} className="mt-6 space-y-4">
@@ -47,7 +47,7 @@ export function FormularioIngreso() {
       <button
         type="submit"
         disabled={enviando}
-        className="min-h-12 w-full rounded-xl bg-verde-700 font-bold text-white hover:bg-verde-800 disabled:opacity-60"
+        className="min-h-12 w-full rounded-xl bg-marca-700 font-bold text-white hover:bg-marca-800 disabled:opacity-60"
       >
         {enviando ? "Entrando…" : "Entrar"}
       </button>

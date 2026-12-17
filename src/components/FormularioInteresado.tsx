@@ -46,8 +46,8 @@ export function FormularioInteresado() {
 
   if (estado.estado === "enviado") {
     return (
-      <div role="status" className="rounded-2xl border border-verde-200 bg-verde-50 p-6 text-center">
-        <p className="text-2xl font-bold text-verde-900">¡Listo, ya estás anotado!</p>
+      <div role="status" className="rounded-2xl border border-marca-200 bg-marca-50 p-6 text-center">
+        <p className="text-2xl font-bold text-marca-900">¡Listo, ya estás anotado!</p>
         <p className="mt-2 text-tinta-700">
           Te vamos a escribir por WhatsApp para contarte cómo sigue el piloto. Nunca te vamos a
           pedir datos de tu carnet por mensaje.
@@ -74,7 +74,7 @@ export function FormularioInteresado() {
             aria-selected={tipo === t}
             onClick={() => setTipo(t)}
             className={`min-h-12 rounded-xl px-2 text-sm font-semibold transition sm:text-base ${
-              tipo === t ? "bg-white text-verde-900 shadow" : "text-tinta-600"
+              tipo === t ? "bg-white text-marca-900 shadow" : "text-tinta-600"
             }`}
           >
             {TEXTOS[t].pestaña}
@@ -200,7 +200,7 @@ export function FormularioInteresado() {
         <button
           type="submit"
           disabled={enviando}
-          className="min-h-14 w-full rounded-2xl bg-verde-700 px-6 text-lg font-bold text-white shadow-sm transition hover:bg-verde-800 disabled:opacity-60"
+          className="min-h-14 w-full rounded-2xl bg-marca-700 px-6 text-lg font-bold text-white shadow-sm transition hover:bg-marca-800 disabled:opacity-60"
         >
           {enviando ? "Enviando…" : "Anotarme"}
         </button>
@@ -215,7 +215,7 @@ export function FormularioInteresado() {
 }
 
 function claseInput(error?: string) {
-  return `block min-h-12 w-full rounded-xl border bg-white px-3 text-base text-tinta-900 placeholder:text-tinta-400 focus:outline-none focus:ring-2 focus:ring-verde-600 ${
+  return `block min-h-12 w-full rounded-xl border bg-white px-3 text-base text-tinta-900 placeholder:text-tinta-400 focus:outline-none focus:ring-2 focus:ring-marca-600 ${
     error ? "border-red-500" : "border-tinta-300"
   }`;
 }
@@ -269,7 +269,7 @@ function Casilla({
           value="si"
           required
           defaultChecked={marcada}
-          className="mt-0.5 size-6 shrink-0 accent-verde-700"
+          className="mt-0.5 size-6 shrink-0 accent-marca-700"
         />
         <span className="text-tinta-800">{texto}</span>
       </label>
