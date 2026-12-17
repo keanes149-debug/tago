@@ -15,7 +15,14 @@ export function urlSegura(url: string): boolean {
 
 const raiz = fileURLToPath(new URL("../..", import.meta.url));
 
-export async function recrearBase(): Promise<void> {
+/**
+ * Borra todo y aplica las migraciones en orden. Cada archivo se manda
+ * entero en una sola consulta, igual que al pegarlo en el SQL Editor de
+ * Supabase: Postgres lo corre todo junto, en una sola transacción.
+ * Con `antesDe`, se detiene antes de esa migración (para simular una base
+ * real que todavía no la tiene).
+ */
+export async function recrearBase(opciones: { antesDe?: string } = {}): Promise<void> {
   if (!URL_PRUEBAS || !urlSegura(URL_PRUEBAS)) {
     throw new Error("TEST_DATABASE_URL tiene que apuntar a una base de pruebas.");
   }
@@ -33,11 +40,17 @@ export async function recrearBase(): Promise<void> {
     );
     const carpeta = join(raiz, "supabase", "migrations");
     for (const archivo of readdirSync(carpeta).filter((a) => a.endsWith(".sql")).sort()) {
+      if (opciones.antesDe && archivo >= opciones.antesDe) break;
       await cliente.query(readFileSync(join(carpeta, archivo), "utf8"));
     }
   } finally {
     await cliente.end();
   }
+}
+
+/** Corre un archivo de migración entero, de una sola vez (como el SQL Editor). */
+export async function aplicarMigracion(cliente: Client, archivo: string): Promise<void> {
+  await cliente.query(readFileSync(join(raiz, "supabase", "migrations", archivo), "utf8"));
 }
 
 type Quien =

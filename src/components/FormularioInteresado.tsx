@@ -7,18 +7,14 @@ import { marca } from "@/config/marca";
 
 type Tipo = "cliente" | "companero";
 
-const TEXTOS: Record<Tipo, { pestaña: string; actividad: string; monto: string; ayudaMonto: string }> = {
+const TEXTOS: Record<Tipo, { pestaña: string; actividad: string }> = {
   cliente: {
     pestaña: "Quiero ir acompañado",
     actividad: "¿A qué plan querés ir?",
-    monto: "¿Cuánto pensás pagar por hora? (Bs)",
-    ayudaMonto: "Es solo una idea. Cada compañero pone su precio.",
   },
   companero: {
     pestaña: "Quiero acompañar",
     actividad: "¿A qué plan te gustaría sumarte?",
-    monto: "Tu precio por hora (Bs)",
-    ayudaMonto: `Lo ponés vos y lo podés cambiar. ${marca.nombre} nunca te cobra comisión.`,
   },
 };
 
@@ -162,20 +158,6 @@ export function FormularioInteresado() {
               <option key={z} value={z} />
             ))}
           </datalist>
-        </Campo>
-
-        <Campo nombre="monto_bs" etiqueta={textos.monto} ayuda={textos.ayudaMonto} error={errores.monto_bs}>
-          <input
-            id="monto_bs"
-            name="monto_bs"
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            required
-            placeholder="Ej. 80"
-            defaultValue={valores.monto_bs}
-            className={claseInput(errores.monto_bs)}
-          />
         </Campo>
 
         <Casilla

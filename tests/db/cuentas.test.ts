@@ -66,6 +66,11 @@ describe.skipIf(!hayBase)("cuentas, perfiles y verificación (Fase 2)", () => {
          ('fotos-perfil', $2 || '/rostro.jpg')`,
       [COMPA, CLIENTA],
     );
+    // Desde el mensaje 2: para verificar, publicar, aceptar o elegir hacen
+    // falta los tres permisos. Las personas inventadas ya los aceptaron.
+    await db.query(
+      "update public.perfiles set acepto_reglas_en = now(), acepto_datos_en = now(), acepto_ubicacion_en = now()",
+    );
   });
 
   afterAll(async () => {

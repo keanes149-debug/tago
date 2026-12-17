@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { destinoSeguro } from "@/lib/auth/destino";
+import { cuantoFalta } from "@/lib/formato";
 import { appQueEnvuelve, enlaceAbrirEnNavegador, esAndroid } from "@/lib/navegador";
 import { validarPerfil } from "@/lib/perfil/esquema";
 import { esJpeg, quitarMetadatosJpeg } from "@/lib/perfil/metadatos";
 import { tieneDatosDeContacto } from "@/lib/textos";
 import { convertirHorario, sumarDias, validarPlan } from "@/lib/planes/esquema";
 import { etiquetaPlan } from "@/lib/planes/estado";
+import { calcularTarifa, desgloseCliente } from "@/lib/tarifa";
 
 // ---------------------------------------------------------------
 // Fotos: borrar la ubicación escondida (ajuste 2)
@@ -121,10 +123,42 @@ describe("validarPlan", () => {
     actividad: "concierto",
     lugar: "  Estadio   Tahuichi ",
     lugar_detalle: "Puerta 3",
+    vestimenta: "casual",
     fecha: "2026-12-20",
     desde: "15:00",
     hasta: "19:00",
   };
+
+  it("con un lugar de la lista no hace falta escribirlo", () => {
+    const r = validarPlan({ ...plan, lugar: "", lugar_aprobado: "11111111-1111-4111-8111-111111111111" });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.datos.lugar_aprobado).toBe("11111111-1111-4111-8111-111111111111");
+  });
+
+  it("sin lugar de la lista hay que escribir uno, y no puede ser un hotel", () => {
+    const vacio = validarPlan({ ...plan, lugar: "" });
+    expect(vacio.ok).toBe(false);
+    if (!vacio.ok) expect(vacio.errores.lugar).toBeDefined();
+    const hotel = validarPlan({ ...plan, lugar: "Hotel Inventado" });
+    expect(hotel.ok).toBe(false);
+  });
+
+  it("la vestimenta es obligatoria y de la lista cerrada", () => {
+    expect(validarPlan({ ...plan, vestimenta: undefined }).ok).toBe(false);
+    expect(validarPlan({ ...plan, vestimenta: "disfraz" }).ok).toBe(false);
+    for (const v of ["casual", "elegante_sport", "formal", "de_gala"]) {
+      expect(validarPlan({ ...plan, vestimenta: v }).ok).toBe(true);
+    }
+  });
+
+  it("otro detalle: hasta 240 letras, sin contacto ni hoteles", () => {
+    expect(validarPlan({ ...plan, otro_detalle: "a".repeat(240) }).ok).toBe(true);
+    for (const otro_detalle of ["a".repeat(241), "llamame al 71234567", "después vamos al motel"]) {
+      const r = validarPlan({ ...plan, otro_detalle });
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.errores.otro_detalle).toBeDefined();
+    }
+  });
 
   it("acepta un plan completo y limpia los textos", () => {
     const r = validarPlan(plan);
@@ -174,9 +208,18 @@ describe("etiquetaPlan (qué ve cada uno)", () => {
     expect(etiquetaPlan(cancelado, "otro", "aceptada").texto).toBe("Plan cancelado");
   });
 
-  it("un plan abierto que ya llegó a su hora se ve cancelado", () => {
-    const pasado = { ...base, inicio: new Date(Date.now() - 1000).toISOString() };
-    expect(etiquetaPlan(pasado, YO, null).texto).toBe("Plan cancelado");
+  it("a una hora del inicio, un plan abierto ya se ve cerrado", () => {
+    const enUnaHora = { ...base, inicio: new Date(Date.now() + 60 * 60_000).toISOString() };
+    expect(etiquetaPlan(enUnaHora, YO, null).texto).toBe("No conseguimos compañero esta vez.");
+    expect(etiquetaPlan(enUnaHora, "compa", null).texto).toBe("Plan cancelado");
+    const enDosHoras = { ...base, inicio: new Date(Date.now() + 120 * 60_000).toISOString() };
+    expect(etiquetaPlan(enDosHoras, YO, null).texto).toBe("Buscando compañero");
+  });
+
+  it("si venció, el cliente ve \"No conseguimos compañero esta vez.\"; con otro motivo, \"Plan cancelado\"", () => {
+    const cancelado = { ...base, estado: "cancelada" as const };
+    expect(etiquetaPlan({ ...cancelado, vencida: true }, YO, null).texto).toBe("No conseguimos compañero esta vez.");
+    expect(etiquetaPlan({ ...cancelado, vencida: false }, YO, null).texto).toBe("Plan cancelado");
   });
 
   it("el cliente ve si el lugar está en revisión o si se busca compañero", () => {
@@ -289,4 +332,45 @@ describe("tieneDatosDeContacto con horarios", () => {
       expect(tieneDatosDeContacto(t)).toBe(true);
     },
   );
+});
+
+// ---------------------------------------------------------------
+// Tarifa fija y comisión (mensaje 2). La prueba de base compara con la base.
+// ---------------------------------------------------------------
+describe("calcularTarifa", () => {
+  it.each([
+    [30, 130],
+    [180, 130],
+    [181, 165],
+    [210, 165],
+    [240, 165],
+    [360, 235],
+    [480, 305],
+  ])("%i minutos: Bs %i", (minutos, bs) => {
+    expect(calcularTarifa(minutos)).toBe(bs);
+  });
+});
+
+describe("desgloseCliente", () => {
+  it("con comisión 0 no muestra desglose", () => {
+    expect(desgloseCliente(165, 0)).toEqual({ companeroBs: 165, servicioBs: 0, totalBs: 165, mostrarDesglose: false });
+  });
+  it("con comisión, el compañero cobra lo mismo y el cliente paga la diferencia", () => {
+    expect(desgloseCliente(165, 20)).toEqual({ companeroBs: 165, servicioBs: 20, totalBs: 185, mostrarDesglose: true });
+  });
+});
+
+describe("cuantoFalta (panel de planes)", () => {
+  const ahora = Date.UTC(2030, 5, 10, 14, 0);
+  const en = (min: number) => new Date(ahora + min * 60_000).toISOString();
+  it.each([
+    [-5, "ya empezó"],
+    [0, "ya empezó"],
+    [45, "faltan 45 min"],
+    [120, "faltan 2 h"],
+    [200, "faltan 3 h 20 min"],
+    [60 * 72, "faltan 3 días"],
+  ])("%i minutos: %s", (min, texto) => {
+    expect(cuantoFalta(en(min), ahora)).toBe(texto);
+  });
 });

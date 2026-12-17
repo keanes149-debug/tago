@@ -1,5 +1,11 @@
 // Qué le mostramos a cada persona sobre un plan. Una cancelación se ve
-// siempre igual ("Plan cancelado"): nunca se muestra el motivo.
+// siempre igual ("Plan cancelado"): nunca se muestra el motivo. La única
+// excepción es para el cliente cuando su plan venció sin compañero:
+// "No conseguimos compañero esta vez."
+import { reglas } from "@/config/reglas";
+
+export const TEXTO_VENCIDO = "No conseguimos compañero esta vez.";
+const CIERRE_MS = reglas.cierreAntesDelInicioMinutos * 60_000;
 
 export type Tono = "espera" | "bien" | "apagado" | "alerta";
 
@@ -9,6 +15,7 @@ type PlanParaEtiqueta = {
   estado: "solicitada" | "aceptada" | "rechazada" | "cancelada";
   lugar_estado: "pendiente" | "aprobado" | "rechazado";
   inicio: string;
+  vencida?: boolean;
 };
 
 export function etiquetaPlan(
@@ -17,11 +24,15 @@ export function etiquetaPlan(
   miRespuesta: "aceptada" | "rechazada" | "retirada" | null,
   ahora = Date.now(),
 ): { texto: string; tono: Tono } {
-  if (plan.estado === "cancelada") return { texto: "Plan cancelado", tono: "apagado" };
-  if (plan.estado === "rechazada") return { texto: "El lugar no fue aprobado", tono: "apagado" };
-
   const esCliente = plan.cliente_id === yo;
-  const vencido = new Date(plan.inicio).getTime() <= ahora;
+  // Un plan abierto se cierra una hora antes del inicio (la base lo cancela sola).
+  const vencido = new Date(plan.inicio).getTime() - CIERRE_MS <= ahora;
+
+  if (plan.estado === "cancelada") {
+    if (esCliente && plan.vencida) return { texto: TEXTO_VENCIDO, tono: "apagado" };
+    return { texto: "Plan cancelado", tono: "apagado" };
+  }
+  if (plan.estado === "rechazada") return { texto: "El lugar no fue aprobado", tono: "apagado" };
 
   if (plan.estado === "aceptada") {
     if (esCliente || plan.companero_id === yo) return { texto: "Plan confirmado", tono: "bien" };
@@ -29,7 +40,7 @@ export function etiquetaPlan(
   }
 
   // solicitada
-  if (vencido) return { texto: "Plan cancelado", tono: "apagado" };
+  if (vencido) return esCliente ? { texto: TEXTO_VENCIDO, tono: "apagado" } : { texto: "Plan cancelado", tono: "apagado" };
   if (esCliente) {
     return plan.lugar_estado === "pendiente"
       ? { texto: "El equipo está revisando el lugar", tono: "espera" }

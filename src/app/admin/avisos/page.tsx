@@ -4,15 +4,21 @@ import { EncabezadoAdmin, SinAcceso } from "@/components/admin/Encabezado";
 import { BotonAccion } from "@/components/BotonAccion";
 import { marcarAvisoAtendido } from "@/lib/admin/acciones";
 import { exigirAdmin } from "@/lib/admin/sesion";
-import { fechaCorta } from "@/lib/formato";
+import { ahoraMs, cuantoFalta, fechaCorta } from "@/lib/formato";
 
 type Aviso = {
   id: string;
-  tipo: "cambio_celular" | "plan_aceptado";
+  tipo: "cambio_celular" | "plan_aceptado" | "lugar_por_revisar" | "plan_cancelado";
   perfil_id: string | null;
   salida_id: string | null;
   detalle: string | null;
   creado_en: string;
+};
+
+const TITULOS: Record<Exclude<Aviso["tipo"], "cambio_celular">, string> = {
+  plan_aceptado: "Plan confirmado: escribiles por WhatsApp para coordinar",
+  lugar_por_revisar: "Plan nuevo con un lugar por revisar",
+  plan_cancelado: "Se canceló un plan que ya estaba acordado",
 };
 
 export default function PaginaAvisos() {
@@ -37,6 +43,7 @@ async function Panel() {
     .order("creado_en", { ascending: true })
     .returns<Aviso[]>();
   const avisos = data ?? [];
+  const ahora = ahoraMs();
 
   // Datos para cada aviso: nombres y celulares (solo el admin los ve).
   const salidaIds = avisos.map((a) => a.salida_id).filter((x): x is string => Boolean(x));
@@ -92,14 +99,15 @@ async function Panel() {
                 </>
               ) : (
                 <>
-                  <p className="font-bold">Plan confirmado: escribiles por WhatsApp para coordinar</p>
+                  <p className="font-bold">{TITULOS[a.tipo]}</p>
+                  {a.detalle && a.tipo !== "plan_aceptado" && <p className="text-sm text-tinta-600">{a.detalle}</p>}
                   {s && (
                     <>
                       <p className="text-sm">
-                        {s.lugar} · {fechaCorta(s.inicio)}
+                        {s.lugar} · {fechaCorta(s.inicio)} · <strong>{cuantoFalta(s.inicio, ahora)}</strong>
                       </p>
                       <p className="text-sm">Cliente: {contacto(s.cliente_id)}</p>
-                      <p className="text-sm">Compañero: {contacto(s.companero_id)}</p>
+                      {s.companero_id && <p className="text-sm">Compañero: {contacto(s.companero_id)}</p>}
                     </>
                   )}
                   <Link href="/admin/planes" className="text-sm font-semibold text-marca-800 underline">

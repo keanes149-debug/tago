@@ -33,3 +33,14 @@ export function hoyEnBolivia(): string {
 export function ahoraMs(): number {
   return Date.now();
 }
+
+/** "faltan 3 h 20 min", "faltan 45 min" o "ya empezó". */
+export function cuantoFalta(iso: string, ahora: number): string {
+  const minutos = Math.floor((new Date(iso).getTime() - ahora) / 60_000);
+  if (minutos <= 0) return "ya empezó";
+  const h = Math.floor(minutos / 60);
+  const m = minutos % 60;
+  if (h === 0) return `faltan ${m} min`;
+  if (h >= 48) return `faltan ${Math.floor(h / 24)} días`;
+  return m === 0 ? `faltan ${h} h` : `faltan ${h} h ${m} min`;
+}

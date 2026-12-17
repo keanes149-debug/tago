@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { FormularioPerfil } from "@/components/FormularioPerfil";
-import { obtenerMiCuenta } from "@/lib/cuenta/datos";
+import { obtenerMiCuenta, tienePermisos } from "@/lib/cuenta/datos";
 
 export default function PaginaPerfil() {
   return (
@@ -39,10 +39,11 @@ async function Formulario() {
         emergencia_celular: privados?.emergencia_celular ?? "",
         mayor_de_edad: perfil.mayor_de_edad,
         actividades: cuenta.actividades,
-        precio_hora_bs: perfil.precio_hora_bs ? String(perfil.precio_hora_bs) : "",
         horario: perfil.horario ?? "",
         verificado: perfil.estado_verificacion === "verificado",
         fotoUrl: cuenta.fotoUrl,
+        permisosAceptados: tienePermisos(perfil),
+        avisos: Boolean(perfil.acepto_avisos_en),
       }}
     />
   );

@@ -27,7 +27,7 @@ describe.skipIf(!hayBase)("revisión de la Fase 2", () => {
 
   async function crearPlan(o: { dia?: number; desde?: string; hasta?: string; lugar?: string; detalle?: string | null } = {}) {
     await pasarA(db, CLIENTE);
-    const { rows } = await db.query("select public.crear_salida('concierto', $1, $2, $3, $4) as id", [
+    const { rows } = await db.query("select public.crear_salida('concierto', null, $1, $2, $3, $4, 'casual', null) as id", [
       o.lugar ?? "Estadio Tahuichi",
       o.detalle ?? null,
       horaBolivia(o.dia ?? 3, o.desde ?? "15:00"),
@@ -36,7 +36,7 @@ describe.skipIf(!hayBase)("revisión de la Fase 2", () => {
     return rows[0].id as string;
   }
   const errorAlCrear = (o: { dia?: number; desde?: string; hasta?: string; lugar?: string; detalle?: string | null }) =>
-    codigoDeError(db, "select public.crear_salida('concierto', $1, $2, $3, $4)", [
+    codigoDeError(db, "select public.crear_salida('concierto', null, $1, $2, $3, $4, 'casual', null)", [
       o.lugar ?? "Estadio Tahuichi",
       o.detalle ?? null,
       horaBolivia(o.dia ?? 3, o.desde ?? "15:00"),
@@ -99,6 +99,11 @@ describe.skipIf(!hayBase)("revisión de la Fase 2", () => {
     );
     await db.query(
       "insert into storage.objects (bucket_id, name) select 'fotos-perfil', foto_path from public.perfiles where foto_path is not null",
+    );
+    // Desde el mensaje 2: para verificar, publicar, aceptar o elegir hacen
+    // falta los tres permisos. Las personas inventadas ya los aceptaron.
+    await db.query(
+      "update public.perfiles set acepto_reglas_en = now(), acepto_datos_en = now(), acepto_ubicacion_en = now()",
     );
   });
 
@@ -325,7 +330,7 @@ describe.skipIf(!hayBase)("revisión de la Fase 2", () => {
         return c;
       }
       const crearEn = (c: Client, dia: number, desde: string, hasta: string) =>
-        c.query("select public.crear_salida('concierto', 'Estadio Tahuichi', null, $1, $2)", [
+        c.query("select public.crear_salida('concierto', null, 'Estadio Tahuichi', null, $1, $2, 'casual', null)", [
           horaBolivia(dia, desde),
           horaBolivia(dia, hasta),
         ]);

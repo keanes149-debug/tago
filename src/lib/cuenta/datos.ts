@@ -13,12 +13,20 @@ export type PerfilFila = {
   foto_path: string | null;
   intereses: string[];
   idiomas: string[];
-  precio_hora_bs: number | null;
   horario: string | null;
   mayor_de_edad: boolean;
   estado_verificacion: EstadoCuenta;
   borrado_solicitado_en: string | null;
+  acepto_reglas_en: string | null;
+  acepto_datos_en: string | null;
+  acepto_ubicacion_en: string | null;
+  acepto_avisos_en: string | null;
 };
+
+/** ¿Aceptó los tres permisos obligatorios? (la base lo revisa igual) */
+export function tienePermisos(p: Pick<PerfilFila, "acepto_reglas_en" | "acepto_datos_en" | "acepto_ubicacion_en">) {
+  return Boolean(p.acepto_reglas_en && p.acepto_datos_en && p.acepto_ubicacion_en);
+}
 
 export type DatosPrivados = {
   celular: string;
@@ -37,7 +45,7 @@ export type MiCuenta = {
 };
 
 export const COLUMNAS_PERFIL =
-  "id, nombre, rol, foto_path, intereses, idiomas, precio_hora_bs, horario, mayor_de_edad, estado_verificacion, borrado_solicitado_en";
+  "id, nombre, rol, foto_path, intereses, idiomas, horario, mayor_de_edad, estado_verificacion, borrado_solicitado_en, acepto_reglas_en, acepto_datos_en, acepto_ubicacion_en, acepto_avisos_en";
 
 export const BUCKET_FOTOS = "fotos-perfil";
 const DURACION_ENLACE_FOTO = 10 * 60; // segundos
@@ -87,10 +95,10 @@ export async function obtenerMiCuenta(): Promise<MiCuenta | null> {
       foto_path: perfil.data.foto_path,
       idiomas: perfil.data.idiomas,
       mayor_de_edad: perfil.data.mayor_de_edad,
-      precio_hora_bs: perfil.data.precio_hora_bs,
       horario: perfil.data.horario,
       tieneDatosPrivados: Boolean(privados.data),
       cantidadActividades: listaActividades.length,
+      tienePermisos: tienePermisos(perfil.data),
     }).concat(perfil.data.rol ? [] : ["elegir si vas a planes o acompañás"]),
   };
 }

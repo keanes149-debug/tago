@@ -16,7 +16,7 @@ const uuid = z.uuid();
 /** El cliente publica un plan. Las reglas de lugar y horario las revisa la base. */
 export async function crearPlan(_anterior: EstadoNuevoPlan, formData: FormData): Promise<EstadoNuevoPlan> {
   const valores: Record<string, string> = {};
-  for (const c of ["actividad", "lugar", "lugar_detalle", "fecha", "desde", "hasta"]) {
+  for (const c of ["actividad", "lugar_aprobado", "lugar", "lugar_detalle", "vestimenta", "otro_detalle", "fecha", "desde", "hasta"]) {
     const v = formData.get(c);
     if (typeof v === "string") valores[c] = v;
   }
@@ -26,12 +26,16 @@ export async function crearPlan(_anterior: EstadoNuevoPlan, formData: FormData):
   const sesion = await sesionActual();
   if (!sesion) return { estado: "error", mensaje: "Tu sesión se cerró. Volvé a entrar.", errores: {}, valores };
 
+  // El monto y la comisión los calcula y los guarda la base: no se mandan.
   const { data, error } = await sesion.supabase.rpc("crear_salida", {
     p_actividad: r.datos.actividad,
-    p_lugar: r.datos.lugar,
-    p_lugar_detalle: r.datos.lugar_detalle || null,
+    p_lugar_aprobado: r.datos.lugar_aprobado,
+    p_lugar: r.datos.lugar_aprobado ? null : r.datos.lugar,
+    p_lugar_detalle: r.datos.lugar_aprobado ? null : r.datos.lugar_detalle || null,
     p_inicio: r.datos.inicio,
     p_fin: r.datos.fin,
+    p_vestimenta: r.datos.vestimenta,
+    p_otro_detalle: r.datos.otro_detalle || null,
   });
   if (error || !data) {
     return { estado: "error", mensaje: mensajeDeError(error, "No pudimos publicar el plan."), errores: {}, valores };

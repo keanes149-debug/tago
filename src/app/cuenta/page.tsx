@@ -2,13 +2,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BotonAccion } from "@/components/BotonAccion";
+import { FormularioPermisos } from "@/components/FormularioPermisos";
 import { Logo } from "@/components/Logo";
 import { nombreActividad } from "@/config/actividades";
 import { nombreIdioma } from "@/config/idiomas";
 import { salirDeCuenta } from "@/lib/auth/acciones";
 import { cancelarPedidoBorrado, pedirBorrado } from "@/lib/cuenta/acciones";
-import { type MiCuenta, obtenerMiCuenta } from "@/lib/cuenta/datos";
-import { rangoPlan } from "@/lib/formato";
+import { type MiCuenta, obtenerMiCuenta, tienePermisos } from "@/lib/cuenta/datos";
+import { reglas } from "@/config/reglas";
+import { ahoraMs, rangoPlan } from "@/lib/formato";
 import { listarPlanes, type PlanFila } from "@/lib/planes/datos";
 import { COLORES_TONO, etiquetaPlan } from "@/lib/planes/estado";
 
@@ -63,9 +65,20 @@ function EstadoDeCuenta({ cuenta }: { cuenta: MiCuenta }) {
 
   if (estado === "verificado") {
     return (
-      <div className={`${caja} bg-marca-50`}>
-        <p className="font-bold text-marca-900">✔ Tu cuenta está verificada</p>
-      </div>
+      <>
+        <div className={`${caja} bg-emerald-100`}>
+          <p className="font-bold text-emerald-900">✔ Tu cuenta está verificada</p>
+        </div>
+        {!tienePermisos(cuenta.perfil) && (
+          <div className={`${caja} bg-acento-100`}>
+            <p className="font-bold text-tinta-900">Falta un paso para usar la app</p>
+            <p className="mt-1 text-sm text-tinta-700">
+              Hasta que aceptes esto no podés publicar, aceptar ni elegir planes.
+            </p>
+            <FormularioPermisos />
+          </div>
+        )}
+      </>
     );
   }
   if (estado === "suspendido") {
@@ -129,7 +142,9 @@ async function Planes({ rol }: { rol: "cliente" | "companero" }) {
   }
 
   const mios = planes.filter((p) => p.companero_id === yo);
-  const paraMi = planes.filter((p) => p.companero_id !== yo && p.estado === "solicitada" && new Date(p.inicio) > new Date());
+  // Abierto hasta una hora antes del inicio.
+  const limite = ahoraMs() + reglas.cierreAntesDelInicioMinutos * 60_000;
+  const paraMi = planes.filter((p) => p.companero_id !== yo && p.estado === "solicitada" && new Date(p.inicio).getTime() > limite);
   const otros = planes.filter((p) => !mios.includes(p) && !paraMi.includes(p));
   return (
     <>
@@ -213,8 +228,6 @@ function Resumen({ cuenta }: { cuenta: MiCuenta }) {
           <>
             <dt className="text-tinta-500">Actividades</dt>
             <dd>{cuenta.actividades.map(nombreActividad).join(", ") || "—"}</dd>
-            <dt className="text-tinta-500">Precio</dt>
-            <dd>{perfil.precio_hora_bs ? `${perfil.precio_hora_bs} Bs por hora` : "—"}</dd>
             <dt className="text-tinta-500">Horario</dt>
             <dd>{perfil.horario || "—"}</dd>
           </>

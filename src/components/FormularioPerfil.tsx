@@ -3,6 +3,8 @@
 import { useActionState, useState } from "react";
 import { ACTIVIDADES } from "@/config/actividades";
 import { IDIOMAS } from "@/config/idiomas";
+import { PERMISO_AVISOS, PERMISOS } from "@/config/permisos";
+import { reglas } from "@/config/reglas";
 import { type EstadoPerfil, guardarPerfil } from "@/lib/cuenta/acciones";
 import { achicarFoto } from "@/lib/perfil/achicarFoto";
 
@@ -18,10 +20,12 @@ export type ValoresPerfil = {
   emergencia_celular: string;
   mayor_de_edad: boolean;
   actividades: string[];
-  precio_hora_bs: string;
   horario: string;
   verificado: boolean;
   fotoUrl: string | null;
+  /** ¿Ya aceptó los tres permisos obligatorios? */
+  permisosAceptados: boolean;
+  avisos: boolean;
 };
 
 const inicial: EstadoPerfil = { estado: "inicial" };
@@ -171,9 +175,10 @@ export function FormularioPerfil({ guardado }: { guardado: ValoresPerfil }) {
             </div>
             <Error texto={errores.actividades} />
           </fieldset>
-          <Campo id="precio_hora_bs" etiqueta="Tu precio por hora (Bs)" ayuda="Lo ponés vos. Nunca te cobramos comisión." error={errores.precio_hora_bs}>
-            <input id="precio_hora_bs" name="precio_hora_bs" inputMode="numeric" pattern="[0-9]*" defaultValue={v("precio_hora_bs")} required className={input(errores.precio_hora_bs)} />
-          </Campo>
+          <p className="text-sm text-tinta-700">
+            La tarifa es la misma para todos: Bs {reglas.tarifa.baseBs} hasta {reglas.tarifa.horasIncluidas} horas y Bs{" "}
+            {reglas.tarifa.horaExtraBs} por cada hora extra. Al compañero nunca se le descuenta comisión.
+          </p>
           <Campo id="horario" etiqueta="¿Cuándo podés?" ayuda="Ej.: sábados y domingos de 14 a 22" error={errores.horario}>
             <textarea id="horario" name="horario" defaultValue={v("horario")} required maxLength={200} rows={2} className={`${input(errores.horario)} py-2`} />
           </Campo>
@@ -200,6 +205,38 @@ export function FormularioPerfil({ guardado }: { guardado: ValoresPerfil }) {
         </label>
         <Error texto={errores.mayor_de_edad} />
       </div>
+
+      <fieldset className="space-y-3 rounded-2xl bg-acento-100 p-4">
+        <legend className="sr-only">Permisos</legend>
+        {guardado.permisosAceptados ? (
+          <p className="text-sm text-tinta-700">✔ Ya aceptaste las reglas, el uso de tus datos y compartir tu ubicación.</p>
+        ) : (
+          PERMISOS.map((p) => (
+            <label key={p.campo} className="flex items-start gap-3 text-sm text-tinta-800">
+              <input
+                type="checkbox"
+                name={p.campo}
+                value="si"
+                required
+                defaultChecked={v(p.campo as keyof ValoresPerfil) === "si"}
+                className="mt-0.5 size-6 shrink-0 accent-marca-700"
+              />
+              <span>{p.texto}</span>
+            </label>
+          ))
+        )}
+        <label className="flex items-start gap-3 text-sm text-tinta-700">
+          <input
+            type="checkbox"
+            name={PERMISO_AVISOS.campo}
+            value="si"
+            defaultChecked={enviados ? enviados.acepto_avisos === "si" : guardado.avisos}
+            className="mt-0.5 size-6 shrink-0 accent-marca-700"
+          />
+          <span>{PERMISO_AVISOS.texto}</span>
+        </label>
+        <Error texto={errores.permisos} />
+      </fieldset>
 
       {guardado.verificado && (
         <p className="rounded-xl bg-acento-100 p-3 text-sm text-tinta-800">

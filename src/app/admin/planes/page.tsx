@@ -4,7 +4,8 @@ import { BotonAccion } from "@/components/BotonAccion";
 import { nombreActividad } from "@/config/actividades";
 import { cancelarPlanAdmin, revisarLugarAdmin } from "@/lib/admin/acciones";
 import { exigirAdmin } from "@/lib/admin/sesion";
-import { ahoraMs, rangoPlan } from "@/lib/formato";
+import { ahoraMs, cuantoFalta, rangoPlan } from "@/lib/formato";
+import { nombreVestimenta } from "@/config/vestimentas";
 import { COLUMNAS_PLAN, type PlanFila } from "@/lib/planes/datos";
 
 const MOTIVOS: Record<string, string> = {
@@ -53,6 +54,7 @@ async function Panel() {
   for (const r of respuestas.data ?? []) aceptaciones.set(r.salida_id, (aceptaciones.get(r.salida_id) ?? 0) + 1);
 
   const ahora = ahoraMs();
+  // La lista viene ordenada por hora de inicio: los más urgentes primero.
   const porRevisar = lista.filter((p) => p.estado === "solicitada" && p.lugar_estado === "pendiente");
   const confirmados = lista.filter((p) => p.estado === "aceptada" && new Date(p.fin).getTime() > ahora);
   const abiertos = lista.filter((p) => p.estado === "solicitada" && p.lugar_estado === "aprobado");
@@ -81,6 +83,9 @@ async function Panel() {
         <p className="font-bold">{nombreActividad(p.actividad)}</p>
         <span className="text-sm text-tinta-600">{rangoPlan(p.inicio, p.fin)}</span>
       </div>
+      {(p.estado === "solicitada" || p.estado === "aceptada") && (
+        <p className="text-sm font-bold text-marca-700">{cuantoFalta(p.inicio, ahora)}</p>
+      )}
       <p className="mt-1 font-semibold">
         {p.lugar}
         {p.lugar_marcado && (
@@ -97,10 +102,21 @@ async function Panel() {
             <dd>{persona(p.companero_id)}</dd>
           </>
         )}
+        <dt className="text-tinta-500">Vestimenta</dt>
+        <dd>{nombreVestimenta(p.vestimenta)}</dd>
+        {p.otro_detalle && (
+          <>
+            <dt className="text-tinta-500">Detalle</dt>
+            <dd className="break-words">{p.otro_detalle}</dd>
+          </>
+        )}
         {p.monto_bs !== null && (
           <>
             <dt className="text-tinta-500">Monto</dt>
-            <dd>{p.monto_bs} Bs ({p.precio_hora_bs} Bs/h)</dd>
+            <dd>
+              Bs {p.monto_bs}
+              {p.comision_bs > 0 ? ` + Bs ${p.comision_bs} de servicio` : ""}
+            </dd>
           </>
         )}
         {p.estado === "solicitada" && p.lugar_estado === "aprobado" && (

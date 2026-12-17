@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { sesionActual } from "@/lib/cuenta/datos";
 import { type EstadoAccion, mensajeDeError } from "@/lib/errores";
+import { MENSAJE_SIN_CONTACTO, tieneDatosDeContacto } from "@/lib/textos";
 import { crearClienteServidor, configSupabase } from "@/lib/supabase/servidor";
 
 export type EstadoIngreso = { error?: string; correo?: string };
@@ -112,4 +113,50 @@ export async function marcarAvisoAtendido(_a: EstadoAccion, formData: FormData):
   const aviso = uuid.safeParse(formData.get("aviso"));
   if (!aviso.success) return { error: "Pedido inválido." };
   return llamarComoAdmin("marcar_aviso_atendido", { p_aviso: aviso.data }, "Aviso atendido.");
+}
+
+// ---------------------------------------------------------------
+// Lugares ya aprobados (mensaje 2). La base solo deja cambiarlos al admin.
+// ---------------------------------------------------------------
+const esquemaLugar = z.object({
+  nombre: z
+    .string()
+    .transform((v) => v.trim().replace(/\s+/g, " "))
+    .pipe(z.string().min(3, "Escribí el nombre del lugar.").max(120, "Máximo 120 caracteres."))
+    .refine((v) => !tieneDatosDeContacto(v), MENSAJE_SIN_CONTACTO),
+  direccion: z
+    .string()
+    .optional()
+    .transform((v) => (v ?? "").trim().replace(/\s+/g, " "))
+    .pipe(z.string().max(200, "Máximo 200 caracteres."))
+    .refine((v) => !tieneDatosDeContacto(v), MENSAJE_SIN_CONTACTO),
+});
+
+export async function agregarLugar(_a: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
+  const r = esquemaLugar.safeParse({ nombre: formData.get("nombre") ?? "", direccion: formData.get("direccion") ?? "" });
+  if (!r.success) return { error: r.error.issues[0]?.message ?? "Revisá el lugar." };
+  const sesion = await sesionActual();
+  if (!sesion) return { error: "Tu sesión se cerró. Volvé a entrar." };
+  const { error } = await sesion.supabase
+    .from("lugares_aprobados")
+    .insert({ nombre: r.data.nombre, direccion: r.data.direccion || null });
+  if (error) return { error: mensajeDeError(error, "No pudimos guardar el lugar.") };
+  refresh();
+  return { ok: `Listo: "${r.data.nombre}" ya se puede elegir.` };
+}
+
+export async function cambiarLugarActivo(_a: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
+  const lugar = uuid.safeParse(formData.get("lugar"));
+  const activo = formData.get("activo") === "si";
+  if (!lugar.success) return { error: "Pedido inválido." };
+  const sesion = await sesionActual();
+  if (!sesion) return { error: "Tu sesión se cerró. Volvé a entrar." };
+  const { data, error } = await sesion.supabase
+    .from("lugares_aprobados")
+    .update({ activo })
+    .eq("id", lugar.data)
+    .select("id");
+  if (error || !data?.length) return { error: mensajeDeError(error, "No pudimos cambiar el lugar.") };
+  refresh();
+  return { ok: activo ? "Lugar activado." : "Lugar desactivado: ya no aparece en la lista." };
 }

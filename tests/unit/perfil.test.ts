@@ -17,7 +17,6 @@ const companero = {
   ...cliente,
   rol: "companero",
   actividades: ["concierto", "cine"],
-  precio_hora_bs: "90",
   horario: "Sábados de 14 a 22",
 };
 
@@ -50,18 +49,18 @@ describe("validarPerfil", () => {
     const r = validarPerfil(companero);
     expect(r.ok).toBe(true);
     if (r.ok && r.datos.rol === "companero") {
-      expect(r.datos.precio_hora_bs).toBe(90);
+      expect(r.datos).not.toHaveProperty("precio_hora_bs"); // la tarifa es fija
       expect(r.datos.actividades).toEqual(["concierto", "cine"]);
     }
   });
 
-  it("al compañero le exige actividades, precio y horario", () => {
+  it("al compañero le exige actividades y horario (ya no precio)", () => {
     const r = validarPerfil({ ...cliente, rol: "companero" });
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.errores.actividades).toBeDefined();
-      expect(r.errores.precio_hora_bs).toBeDefined();
       expect(r.errores.horario).toBeDefined();
+      expect(Object.keys(r.errores)).not.toContain("precio_hora_bs");
     }
   });
 
@@ -139,10 +138,10 @@ describe("faltantesPerfil", () => {
     foto_path: "id/rostro.jpg",
     idiomas: ["es"],
     mayor_de_edad: true,
-    precio_hora_bs: null,
     horario: null,
     tieneDatosPrivados: true,
     cantidadActividades: 0,
+    tienePermisos: true,
   };
 
   it("un cliente completo no tiene faltantes", () => {
@@ -150,15 +149,28 @@ describe("faltantesPerfil", () => {
   });
 
   it("un perfil recién creado tiene todo pendiente", () => {
-    const nuevo = { ...completo, nombre: "", foto_path: null, idiomas: [], mayor_de_edad: false, tieneDatosPrivados: false };
-    expect(faltantesPerfil(nuevo)).toHaveLength(5);
+    const nuevo = {
+      ...completo,
+      nombre: "",
+      foto_path: null,
+      idiomas: [],
+      mayor_de_edad: false,
+      tieneDatosPrivados: false,
+      tienePermisos: false,
+    };
+    expect(faltantesPerfil(nuevo)).toHaveLength(6);
   });
 
-  it("al compañero le pide actividades, precio y horario", () => {
+  it("al compañero le pide actividades y horario (ya no precio)", () => {
     expect(faltantesPerfil({ ...completo, rol: "companero" })).toEqual([
       "las actividades a las que te sumás",
-      "tu precio por hora",
       "tu horario",
+    ]);
+  });
+
+  it("pide los tres permisos", () => {
+    expect(faltantesPerfil({ ...completo, tienePermisos: false })).toEqual([
+      "aceptar las reglas, el uso de tus datos y compartir tu ubicación",
     ]);
   });
 });

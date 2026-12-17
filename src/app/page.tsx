@@ -3,6 +3,7 @@ import { FormularioInteresado } from "@/components/FormularioInteresado";
 import { Logo } from "@/components/Logo";
 import { ACTIVIDADES } from "@/config/actividades";
 import { marca } from "@/config/marca";
+import { reglas } from "@/config/reglas";
 
 const PASOS = [
   {
@@ -140,9 +141,9 @@ export default function Inicio() {
         <div className="mx-auto max-w-2xl">
           <h2 className="text-2xl font-extrabold text-marca-900">¿Y la plata?</h2>
           <p className="mt-4 text-tinta-700">
-            Cada compañero pone su precio por hora en bolivianos. En el piloto, {marca.nombre} no
-            maneja dinero: el cliente le paga directo al compañero. Al compañero nunca le cobramos
-            comisión.
+            La tarifa es la misma para todos: Bs {reglas.tarifa.baseBs} hasta {reglas.tarifa.horasIncluidas} horas y Bs{" "}
+            {reglas.tarifa.horaExtraBs} por cada hora extra. En el piloto, {marca.nombre} no maneja dinero: el cliente le
+            paga directo al compañero. Al compañero nunca le descontamos nada.
           </p>
         </div>
       </section>

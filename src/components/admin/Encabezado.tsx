@@ -9,6 +9,7 @@ const PESTANAS = [
   { href: "/admin", texto: "Interesados" },
   { href: "/admin/cuentas", texto: "Cuentas" },
   { href: "/admin/planes", texto: "Planes" },
+  { href: "/admin/lugares", texto: "Lugares" },
   { href: "/admin/avisos", texto: "Avisos" },
 ] as const;
 

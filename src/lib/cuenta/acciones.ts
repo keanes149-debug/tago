@@ -26,8 +26,11 @@ const CAMPOS_TEXTO = [
   "emergencia_nombre",
   "emergencia_celular",
   "mayor_de_edad",
-  "precio_hora_bs",
   "horario",
+  "acepto_reglas",
+  "acepto_datos",
+  "acepto_ubicacion",
+  "acepto_avisos",
 ] as const;
 
 /**
@@ -56,9 +59,15 @@ export async function guardarPerfil(_anterior: EstadoPerfil, formData: FormData)
 
   const { data: actual } = await supabase
     .from("perfiles")
-    .select("rol, foto_path")
+    .select("rol, foto_path, acepto_reglas_en, acepto_datos_en, acepto_ubicacion_en")
     .eq("id", id)
-    .single<{ rol: string | null; foto_path: string | null }>();
+    .single<{
+      rol: string | null;
+      foto_path: string | null;
+      acepto_reglas_en: string | null;
+      acepto_datos_en: string | null;
+      acepto_ubicacion_en: string | null;
+    }>();
   if (!actual) return fallo("No encontramos tu perfil.");
   if (actual.rol === "admin") return fallo("El perfil de administrador se edita desde Supabase.");
 
@@ -66,6 +75,15 @@ export async function guardarPerfil(_anterior: EstadoPerfil, formData: FormData)
   const resultado = validarPerfil({ ...valores, rol: actual.rol ?? valores.rol });
   if (!resultado.ok) return fallo("Revisá los campos marcados.", resultado.errores);
   const datos = resultado.datos;
+
+  // Permisos: los tres obligatorios, si todavía no los aceptó.
+  const yaAcepto = Boolean(actual.acepto_reglas_en && actual.acepto_datos_en && actual.acepto_ubicacion_en);
+  const marcoLosTres = ["acepto_reglas", "acepto_datos", "acepto_ubicacion"].every((c) => formData.get(c) === "si");
+  if (!yaAcepto && !marcoLosTres) {
+    return fallo("Revisá los campos marcados.", {
+      permisos: "Para usar la app tenés que aceptar las reglas, el uso de tus datos y compartir tu ubicación.",
+    });
+  }
 
   // Foto
   const foto = formData.get("foto");
@@ -100,7 +118,6 @@ export async function guardarPerfil(_anterior: EstadoPerfil, formData: FormData)
     intereses: datos.intereses,
     idiomas: datos.idiomas,
     mayor_de_edad: true,
-    precio_hora_bs: esCompanero ? datos.precio_hora_bs : null,
     horario: esCompanero ? datos.horario : null,
   };
   if (!actual.rol) cambios.rol = datos.rol;
@@ -139,6 +156,15 @@ export async function guardarPerfil(_anterior: EstadoPerfil, formData: FormData)
     if (r.error) return fallo(mensajeDeError(r.error, "No pudimos guardar tus actividades."));
   }
 
+  // Permisos: la fecha la pone la base. Los avisos son opcionales.
+  const permisos = await supabase.rpc("aceptar_permisos", {
+    p_reglas: formData.get("acepto_reglas") === "si",
+    p_datos: formData.get("acepto_datos") === "si",
+    p_ubicacion: formData.get("acepto_ubicacion") === "si",
+    p_avisos: formData.get("acepto_avisos") === "si",
+  });
+  if (permisos.error) return fallo(mensajeDeError(permisos.error, "No pudimos guardar tus permisos."));
+
   // La foto anterior se borra (privacidad).
   if (fotoNueva && actual.foto_path) {
     await crearClienteSecreto()?.storage.from(BUCKET_FOTOS).remove([actual.foto_path]);
@@ -167,4 +193,21 @@ export async function cancelarPedidoBorrado(): Promise<EstadoAccion> {
   if (error) return { error: mensajeDeError(error) };
   refresh();
   return { ok: "Listo, ya no vamos a borrar tu cuenta." };
+}
+
+/** Desde Mi cuenta: aceptar los permisos sin volver a guardar todo el perfil. */
+export async function aceptarPermisos(_anterior: EstadoAccion, formData: FormData): Promise<EstadoAccion> {
+  const sesion = await sesionActual();
+  if (!sesion) return { error: "Tu sesión se cerró. Volvé a entrar." };
+  const marcoLosTres = ["acepto_reglas", "acepto_datos", "acepto_ubicacion"].every((c) => formData.get(c) === "si");
+  if (!marcoLosTres) return { error: "Marcá las tres casillas para seguir." };
+  const { error } = await sesion.supabase.rpc("aceptar_permisos", {
+    p_reglas: true,
+    p_datos: true,
+    p_ubicacion: true,
+    p_avisos: formData.get("acepto_avisos") === "si",
+  });
+  if (error) return { error: mensajeDeError(error) };
+  refresh();
+  return { ok: "Listo, gracias." };
 }

@@ -14,19 +14,37 @@ export type PlanFila = {
   lugar_detalle: string | null;
   lugar_estado: EstadoLugar;
   lugar_marcado: string | null;
+  lugar_aprobado_id: string | null;
   inicio: string;
   fin: string;
   estado: EstadoPlan;
+  vencida: boolean;
   companero_id: string | null;
-  precio_hora_bs: number | null;
+  vestimenta: string | null;
+  otro_detalle: string | null;
+  /** Lo que recibe el compañero. Fijo desde que se publicó el plan. */
   monto_bs: number | null;
+  /** Servicio de la app, lo paga el cliente. Fijo desde que se publicó. */
+  comision_bs: number;
   creada_en: string;
 };
 
 export const COLUMNAS_PLAN =
-  "id, cliente_id, cliente_nombre_pila, actividad, lugar, lugar_detalle, lugar_estado, lugar_marcado, inicio, fin, estado, companero_id, precio_hora_bs, monto_bs, creada_en";
+  "id, cliente_id, cliente_nombre_pila, actividad, lugar, lugar_detalle, lugar_estado, lugar_marcado, lugar_aprobado_id, inicio, fin, estado, vencida, companero_id, vestimenta, otro_detalle, monto_bs, comision_bs, creada_en";
 
-/** Lo único que un usuario ve de otro: nombre de pila, foto, intereses e idiomas. */
+/** Lugares aprobados que puede elegir el cliente (la base muestra solo los activos). */
+export async function listarLugaresAprobados() {
+  const sesion = await sesionActual();
+  if (!sesion) return [];
+  const { data } = await sesion.supabase
+    .from("lugares_aprobados")
+    .select("id, nombre, direccion")
+    .eq("activo", true)
+    .order("nombre")
+    .returns<{ id: string; nombre: string; direccion: string | null }[]>();
+  return data ?? [];
+}
+
 export type PersonaVisible = {
   id: string;
   nombre_pila: string;
@@ -35,11 +53,6 @@ export type PersonaVisible = {
   idiomas: string[];
   fotoUrl: string | null;
 };
-
-/** Horas entre inicio y fin (con decimales). */
-export function horasDe(plan: { inicio: string; fin: string }): number {
-  return (new Date(plan.fin).getTime() - new Date(plan.inicio).getTime()) / 3_600_000;
-}
 
 /**
  * Lista de planes para el inicio de la cuenta. Antes, cancela los vencidos
@@ -78,9 +91,9 @@ export async function obtenerPlan(planId: string) {
   // el compañero, solo la suya.
   const { data: respuestas } = await supabase
     .from("respuestas_salida")
-    .select("companero_id, respuesta, precio_hora_bs")
+    .select("companero_id, respuesta")
     .eq("salida_id", planId)
-    .returns<{ companero_id: string; respuesta: Respuesta; precio_hora_bs: number }[]>();
+    .returns<{ companero_id: string; respuesta: Respuesta }[]>();
 
   const miRespuesta = respuestas?.find((r) => r.companero_id === id)?.respuesta ?? null;
 
@@ -99,11 +112,5 @@ export async function obtenerPlan(planId: string) {
     personas = filas.map((p) => ({ ...p, fotoUrl: p.foto_path ? (fotos[p.foto_path] ?? null) : null }));
   }
 
-  const precios = Object.fromEntries((respuestas ?? []).map((r) => [r.companero_id, r.precio_hora_bs]));
-  // El compañero que todavía no respondió ve el monto con su precio actual.
-  if (plan.cliente_id !== id && precios[id] === undefined) {
-    const { data: yo } = await supabase.from("perfiles").select("precio_hora_bs").eq("id", id).single<{ precio_hora_bs: number | null }>();
-    if (yo?.precio_hora_bs) precios[id] = yo.precio_hora_bs;
-  }
-  return { id, plan, miRespuesta, personas, precios } as const;
+  return { id, plan, miRespuesta, personas } as const;
 }

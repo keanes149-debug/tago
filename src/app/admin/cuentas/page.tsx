@@ -6,7 +6,7 @@ import { nombreActividad } from "@/config/actividades";
 import { nombreIdioma } from "@/config/idiomas";
 import { cambiarEstadoCuenta, cambiarRolCuenta } from "@/lib/admin/acciones";
 import { exigirAdmin } from "@/lib/admin/sesion";
-import { COLUMNAS_PERFIL, type DatosPrivados, enlacesFotos, type PerfilFila } from "@/lib/cuenta/datos";
+import { COLUMNAS_PERFIL, type DatosPrivados, enlacesFotos, type PerfilFila, tienePermisos } from "@/lib/cuenta/datos";
 import { fechaCorta } from "@/lib/formato";
 import { faltantesPerfil } from "@/lib/perfil/esquema";
 
@@ -97,10 +97,10 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/admin/cuentas
             foto_path: perfil.foto_path,
             idiomas: perfil.idiomas,
             mayor_de_edad: perfil.mayor_de_edad,
-            precio_hora_bs: perfil.precio_hora_bs,
             horario: perfil.horario,
             tieneDatosPrivados: Boolean(priv),
             cantidadActividades: acts.length,
+            tienePermisos: tienePermisos(perfil),
           }).concat(perfil.rol ? [] : ["el rol"]);
           const estado = ESTADOS[perfil.estado_verificacion];
           const foto = perfil.foto_path ? fotos[perfil.foto_path] : undefined;
@@ -131,12 +131,12 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/admin/cuentas
                     <dd>{perfil.idiomas.map(nombreIdioma).join(", ") || "—"}</dd>
                     <dt className="text-tinta-500">Intereses</dt>
                     <dd>{perfil.intereses.join(", ") || "—"}</dd>
+                    <dt className="text-tinta-500">Permisos</dt>
+                    <dd>{tienePermisos(perfil) ? `Aceptados el ${fechaCorta(perfil.acepto_reglas_en ?? "")}` : "Sin aceptar"}</dd>
                     {perfil.rol === "companero" && (
                       <>
                         <dt className="text-tinta-500">Actividades</dt>
                         <dd>{acts.map(nombreActividad).join(", ") || "—"}</dd>
-                        <dt className="text-tinta-500">Precio</dt>
-                        <dd>{perfil.precio_hora_bs ? `${perfil.precio_hora_bs} Bs/h` : "—"}</dd>
                         <dt className="text-tinta-500">Horario</dt>
                         <dd>{perfil.horario || "—"}</dd>
                       </>

@@ -20,7 +20,6 @@ const CAMPOS: CampoInteresado[] = [
   "celular",
   "actividad",
   "zona",
-  "monto_bs",
   "es_mayor_de_edad",
   "acepta_contacto",
 ];

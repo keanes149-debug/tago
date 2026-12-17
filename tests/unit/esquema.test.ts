@@ -8,7 +8,6 @@ const valido = {
   celular: "+591 712-34567",
   actividad: "concierto",
   zona: "Equipetrol",
-  monto_bs: "120",
   es_mayor_de_edad: "si",
   acepta_contacto: "si",
 };
@@ -32,7 +31,6 @@ describe("validarInteresado", () => {
         celular: "71234567",
         actividad: "concierto",
         zona: "Equipetrol",
-        monto_bs: 120,
         es_mayor_de_edad: true,
         acepta_contacto: true,
       },
@@ -77,12 +75,10 @@ describe("validarInteresado", () => {
     }
   });
 
-  it("rechaza montos fuera de rango o con decimales", () => {
-    for (const monto_bs of ["5", "5001", "80.50", "-10", "", "cien"]) {
-      const r = validarInteresado({ ...valido, monto_bs });
-      expect(r.ok).toBe(false);
-      if (!r.ok) expect(r.errores.monto_bs).toBeDefined();
-    }
+  it("ya no pide presupuesto ni precio (aunque lo manden, no se guarda)", () => {
+    const r = validarInteresado({ ...valido, monto_bs: "80" });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.datos).not.toHaveProperty("monto_bs");
   });
 
   it("rechaza nombre o zona vacíos", () => {

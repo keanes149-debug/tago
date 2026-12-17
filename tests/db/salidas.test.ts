@@ -41,7 +41,7 @@ describe.skipIf(!hayBase)("planes (salidas) de la Fase 2", () => {
   /** Publica un plan como cliente. Devuelve su id. */
   async function crearPlan(o: OpcionesPlan = {}): Promise<string> {
     await pasarA(db, o.cliente ?? CLIENTE);
-    const { rows } = await db.query("select public.crear_salida($1, $2, $3, $4, $5) as id", [
+    const { rows } = await db.query("select public.crear_salida($1, null, $2, $3, $4, $5, 'casual', null) as id", [
       o.actividad ?? "concierto",
       o.lugar ?? "Estadio Tahuichi",
       o.detalle ?? null,
@@ -129,6 +129,11 @@ describe.skipIf(!hayBase)("planes (salidas) de la Fase 2", () => {
       `insert into storage.objects (bucket_id, name)
        select 'fotos-perfil', id::text || '/rostro.jpg' from public.perfiles where foto_path is not null`,
     );
+    // Desde el mensaje 2: para verificar, publicar, aceptar o elegir hacen
+    // falta los tres permisos. Las personas inventadas ya los aceptaron.
+    await db.query(
+      "update public.perfiles set acepto_reglas_en = now(), acepto_datos_en = now(), acepto_ubicacion_en = now()",
+    );
   });
 
   afterAll(async () => {
@@ -142,7 +147,7 @@ describe.skipIf(!hayBase)("planes (salidas) de la Fase 2", () => {
     it("no puede publicar un plan", async () => {
       await como(db, { rol: "authenticated", id: NUEVO }, async () => {
         expect(
-          await codigoDeError(db, "select public.crear_salida('concierto', 'Estadio', null, $1, $2)", [
+          await codigoDeError(db, "select public.crear_salida('concierto', null, 'Estadio', null, $1, $2, 'casual', null)", [
             horaBolivia(3, "15:00"),
             horaBolivia(3, "18:00"),
           ]),
@@ -202,7 +207,7 @@ describe.skipIf(!hayBase)("planes (salidas) de la Fase 2", () => {
         await db.query("select public.cambiar_verificacion($1, 'suspendido')", [CLIENTE2]);
         await pasarA(db, CLIENTE2);
         expect(
-          await codigoDeError(db, "select public.crear_salida('concierto', 'Estadio', null, $1, $2)", [
+          await codigoDeError(db, "select public.crear_salida('concierto', null, 'Estadio', null, $1, $2, 'casual', null)", [
             horaBolivia(3, "15:00"),
             horaBolivia(3, "18:00"),
           ]),
@@ -226,7 +231,7 @@ describe.skipIf(!hayBase)("planes (salidas) de la Fase 2", () => {
       await como(db, { rol: "authenticated", id: CLIENTE }, async () => {
         await pasarA(db, CLIENTE);
         expect(
-          await codigoDeError(db, "select public.crear_salida('concierto', $1, null, $2, $3)", [
+          await codigoDeError(db, "select public.crear_salida('concierto', null, $1, null, $2, $3, 'casual', null)", [
             lugar,
             horaBolivia(3, "15:00"),
             horaBolivia(3, "18:00"),
@@ -238,7 +243,7 @@ describe.skipIf(!hayBase)("planes (salidas) de la Fase 2", () => {
     it("también revisa el detalle del lugar", async () => {
       await como(db, { rol: "authenticated", id: CLIENTE }, async () => {
         expect(
-          await codigoDeError(db, "select public.crear_salida('concierto', 'Zona norte', 'al lado del motel', $1, $2)", [
+          await codigoDeError(db, "select public.crear_salida('concierto', null, 'Zona norte', 'al lado del motel', $1, $2, 'casual', null)", [
             horaBolivia(3, "15:00"),
             horaBolivia(3, "18:00"),
           ]),
@@ -282,7 +287,7 @@ describe.skipIf(!hayBase)("planes (salidas) de la Fase 2", () => {
   // ---------------------------------------------------------------
   describe("horarios permitidos", () => {
     it.each([
-      ["menos de 24 horas de anticipación", 0, "20:00", "22:00"],
+      ["un horario que ya pasó", -1, "15:00", "17:00"],
       ["antes de las 7:00", 3, "06:00", "09:00"],
       ["más de 8 horas", 3, "08:00", "16:30"],
       ["menos de 30 minutos", 3, "15:00", "15:20"],
@@ -290,7 +295,7 @@ describe.skipIf(!hayBase)("planes (salidas) de la Fase 2", () => {
     ])("rechaza: %s", async (_motivo, dia, desde, hasta) => {
       await como(db, { rol: "authenticated", id: CLIENTE }, async () => {
         expect(
-          await codigoDeError(db, "select public.crear_salida('concierto', 'Estadio', null, $1, $2)", [
+          await codigoDeError(db, "select public.crear_salida('concierto', null, 'Estadio', null, $1, $2, 'casual', null)", [
             horaBolivia(dia, desde),
             horaBolivia(dia, hasta),
           ]),
@@ -301,7 +306,7 @@ describe.skipIf(!hayBase)("planes (salidas) de la Fase 2", () => {
     it("rechaza un plan que termina después de las 2:00", async () => {
       await como(db, { rol: "authenticated", id: CLIENTE }, async () => {
         expect(
-          await codigoDeError(db, "select public.crear_salida('concierto', 'Estadio', null, $1, $2)", [
+          await codigoDeError(db, "select public.crear_salida('concierto', null, 'Estadio', null, $1, $2, 'casual', null)", [
             horaBolivia(3, "22:00"),
             horaBolivia(4, "02:30"),
           ]),
@@ -313,7 +318,7 @@ describe.skipIf(!hayBase)("planes (salidas) de la Fase 2", () => {
       await como(db, { rol: "authenticated", id: CLIENTE }, async () => {
         await crearPlan({ desde: "07:00", hasta: "10:00" });
         await pasarA(db, CLIENTE);
-        await db.query("select public.crear_salida('boda', 'Salón Los Jardines', null, $1, $2)", [
+        await db.query("select public.crear_salida('boda', null, 'Salón Los Jardines', null, $1, $2, 'casual', null)", [
           horaBolivia(3, "20:00"),
           horaBolivia(4, "02:00"),
         ]);
@@ -372,7 +377,8 @@ describe.skipIf(!hayBase)("planes (salidas) de la Fase 2", () => {
         const personas = await db.query("select id from public.ver_personas($1)", [[COMPA1, COMPA2]]);
         expect(personas.rows).toEqual([{ id: COMPA1 }]);
         const respuestas = await db.query("select companero_id, respuesta, precio_hora_bs from public.respuestas_salida");
-        expect(respuestas.rows).toEqual([{ companero_id: COMPA1, respuesta: "aceptada", precio_hora_bs: 80 }]);
+        // Desde el mensaje 2 la respuesta ya no lleva precio (la tarifa es fija).
+        expect(respuestas.rows).toEqual([{ companero_id: COMPA1, respuesta: "aceptada", precio_hora_bs: null }]);
         const fotos = await db.query("select name from storage.objects order by name");
         expect(fotos.rows.map((r) => r.name).sort()).toEqual(
           [`${CLIENTE}/rostro.jpg`, `${COMPA1}/rostro.jpg`].sort(),
@@ -397,12 +403,15 @@ describe.skipIf(!hayBase)("planes (salidas) de la Fase 2", () => {
         const privadosCliente = await db.query("select perfil_id from public.datos_privados");
         expect(privadosCliente.rows).toEqual([{ perfil_id: CLIENTE }]);
 
-        const avisos = await verComoSistema("select tipo, salida_id from public.avisos_admin");
-        expect(avisos).toEqual([{ tipo: "plan_aceptado", salida_id: id }]);
+        const avisos = await verComoSistema("select tipo, salida_id from public.avisos_admin order by tipo::text");
+        expect(avisos).toEqual([
+          { tipo: "lugar_por_revisar", salida_id: id },
+          { tipo: "plan_aceptado", salida_id: id },
+        ]);
       });
     });
 
-    it("registra el precio del compañero y el monto acordado (no cobra nada)", async () => {
+    it("el monto es la tarifa fija y no cambia al elegir (no cobra nada)", async () => {
       await como(db, { rol: "authenticated", id: CLIENTE }, async () => {
         const id = await crearPlan({ desde: "15:00", hasta: "19:30" });
         await aprobarLugar(id);
@@ -412,7 +421,8 @@ describe.skipIf(!hayBase)("planes (salidas) de la Fase 2", () => {
           "select estado, companero_id, precio_hora_bs, monto_bs from public.salidas where id = $1",
           [id],
         );
-        expect(filas[0]).toEqual({ estado: "aceptada", companero_id: COMPA2, precio_hora_bs: 100, monto_bs: 450 });
+        // 4 horas y media: 130 + 2 horas extra de 35 = 200. Sin precio por hora.
+        expect(filas[0]).toEqual({ estado: "aceptada", companero_id: COMPA2, precio_hora_bs: null, monto_bs: 200 });
       });
     });
   });

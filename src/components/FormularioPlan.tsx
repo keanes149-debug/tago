@@ -1,16 +1,21 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { ACTIVIDADES } from "@/config/actividades";
+import { VESTIMENTAS } from "@/config/vestimentas";
 import { crearPlan, type EstadoNuevoPlan } from "@/lib/planes/acciones";
 
 const inicial: EstadoNuevoPlan = { estado: "inicial" };
 
-export function FormularioPlan({ fechaMinima }: { fechaMinima: string }) {
+type LugarAprobado = { id: string; nombre: string; direccion: string | null };
+
+export function FormularioPlan({ fechaMinima, lugares }: { fechaMinima: string; lugares: LugarAprobado[] }) {
   const [estado, enviar, enviando] = useActionState(crearPlan, inicial);
   const errores = estado.estado === "error" ? estado.errores : {};
   const valores = estado.estado === "error" ? estado.valores : {};
   const llave = estado.estado === "error" ? JSON.stringify(valores) : "inicial";
+  // "" = escribir otro lugar. Si hay lugares aprobados, se ofrece primero la lista.
+  const [lugarElegido, setLugarElegido] = useState<string>(valores.lugar_aprobado ?? (lugares[0]?.id ?? ""));
 
   return (
     <form key={llave} action={enviar} className="mt-6 space-y-5">
@@ -27,20 +32,76 @@ export function FormularioPlan({ fechaMinima }: { fechaMinima: string }) {
         </select>
       </Campo>
 
+      {lugares.length > 0 && (
+        <Campo
+          id="lugar_aprobado"
+          etiqueta="Lugar"
+          ayuda="Los lugares de la lista ya están aprobados: tu plan sale enseguida."
+          error={errores.lugar_aprobado}
+        >
+          <select
+            id="lugar_aprobado"
+            name="lugar_aprobado"
+            value={lugarElegido}
+            onChange={(e) => setLugarElegido(e.target.value)}
+            className={input(errores.lugar_aprobado)}
+          >
+            {lugares.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.nombre}
+                {l.direccion ? ` · ${l.direccion}` : ""}
+              </option>
+            ))}
+            <option value="">Escribir otro lugar</option>
+          </select>
+        </Campo>
+      )}
+
+      {lugarElegido === "" && (
+        <>
+          <Campo
+            id="lugar"
+            etiqueta={lugares.length > 0 ? "Otro lugar" : "Lugar"}
+            ayuda="Solo lugares públicos: salón, estadio, cine, restaurante, plaza. Nada de casas, hoteles, moteles ni deptos. El equipo lo revisa antes de publicar tu plan."
+            error={errores.lugar}
+          >
+            <input id="lugar" name="lugar" required maxLength={120} placeholder="Ej.: Estadio Tahuichi Aguilera" defaultValue={valores.lugar} className={input(errores.lugar)} />
+          </Campo>
+
+          <Campo id="lugar_detalle" etiqueta="Dirección o referencia (opcional)" error={errores.lugar_detalle}>
+            <input id="lugar_detalle" name="lugar_detalle" maxLength={200} defaultValue={valores.lugar_detalle} className={input(errores.lugar_detalle)} />
+          </Campo>
+        </>
+      )}
+
       <Campo
-        id="lugar"
-        etiqueta="Lugar"
-        ayuda="Solo lugares públicos: salón, estadio, cine, restaurante, plaza. Nada de casas, hoteles, moteles ni deptos. El equipo revisa el lugar antes de publicarlo."
-        error={errores.lugar}
+        id="vestimenta"
+        etiqueta="Vestimenta del evento"
+        ayuda="Cómo es el evento (no es un pedido sobre cómo se viste la otra persona)."
+        error={errores.vestimenta}
       >
-        <input id="lugar" name="lugar" required maxLength={120} placeholder="Ej.: Estadio Tahuichi Aguilera" defaultValue={valores.lugar} className={input(errores.lugar)} />
+        <select id="vestimenta" name="vestimenta" required defaultValue={valores.vestimenta ?? ""} className={input(errores.vestimenta)}>
+          <option value="" disabled>
+            Elegí la vestimenta
+          </option>
+          {VESTIMENTAS.map((v) => (
+            <option key={v.valor} value={v.valor}>
+              {v.nombre}
+            </option>
+          ))}
+        </select>
       </Campo>
 
-      <Campo id="lugar_detalle" etiqueta="Dirección o referencia (opcional)" error={errores.lugar_detalle}>
-        <input id="lugar_detalle" name="lugar_detalle" maxLength={200} defaultValue={valores.lugar_detalle} className={input(errores.lugar_detalle)} />
+      <Campo
+        id="otro_detalle"
+        etiqueta="Otro detalle (opcional)"
+        ayuda="Algo que la otra persona tenga que saber. Hasta 240 letras, sin teléfonos, enlaces ni redes."
+        error={errores.otro_detalle}
+      >
+        <textarea id="otro_detalle" name="otro_detalle" maxLength={240} rows={3} defaultValue={valores.otro_detalle} className={`${input(errores.otro_detalle)} py-2`} />
       </Campo>
 
-      <Campo id="fecha" etiqueta="Fecha" ayuda="Con al menos 24 horas de anticipación." error={errores.fecha}>
+      <Campo id="fecha" etiqueta="Fecha" ayuda="Con al menos 2 horas de anticipación. Si empieza en menos de 12 horas, publicalo entre las 8:00 y las 22:00, cuando hay alguien del equipo." error={errores.fecha}>
         <input id="fecha" name="fecha" type="date" required min={fechaMinima} defaultValue={valores.fecha} className={input(errores.fecha)} />
       </Campo>
 

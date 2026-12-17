@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SLUGS_ACTIVIDADES } from "@/config/actividades";
 import { CODIGOS_IDIOMAS } from "@/config/idiomas";
-import { MONTO_MAX_BS, MONTO_MIN_BS, normalizarCelular } from "@/lib/interesados/esquema";
+import { normalizarCelular } from "@/lib/interesados/esquema";
 import { MENSAJE_SIN_CONTACTO, tieneDatosDeContacto } from "@/lib/textos";
 
 export const MAX_INTERESES = 10;
@@ -72,18 +72,6 @@ const companero = base.extend({
   actividades: z
     .array(z.enum(SLUGS_ACTIVIDADES, { error: "Elegí actividades de la lista." }))
     .min(1, "Marcá al menos una actividad."),
-  precio_hora_bs: z
-    .string({ error: "Escribí tu precio por hora." })
-    .transform((v) => v.trim())
-    .pipe(z.string().regex(/^\d+$/, "Escribí solo números, sin centavos."))
-    .transform(Number)
-    .pipe(
-      z
-        .number()
-        .int()
-        .min(MONTO_MIN_BS, `El mínimo es ${MONTO_MIN_BS} Bs.`)
-        .max(MONTO_MAX_BS, `El máximo es ${MONTO_MAX_BS} Bs.`),
-    ),
   horario: texto(3, 200, "Contá cuándo podés (ej. sábados de 14 a 22).").refine(
     (v) => !tieneDatosDeContacto(v),
     MENSAJE_SIN_CONTACTO,
@@ -110,7 +98,7 @@ export type CampoPerfil =
   | "emergencia_celular"
   | "mayor_de_edad"
   | "actividades"
-  | "precio_hora_bs"
+  | "permisos"
   | "horario"
   | "foto";
 
@@ -146,15 +134,16 @@ export type DatosParaCompletar = {
   foto_path: string | null;
   idiomas: string[];
   mayor_de_edad: boolean;
-  precio_hora_bs: number | null;
   horario: string | null;
   tieneDatosPrivados: boolean;
   cantidadActividades: number;
+  /** ¿Aceptó las reglas, el uso de sus datos y compartir su ubicación? */
+  tienePermisos: boolean;
 };
 
 /**
  * Lo que le falta a un perfil para poder verificarse. Son las mismas
- * condiciones que revisa la base en verificar_perfil.
+ * condiciones que revisa la base en cambiar_verificacion.
  */
 export function faltantesPerfil(p: DatosParaCompletar): string[] {
   const faltan: string[] = [];
@@ -165,8 +154,8 @@ export function faltantesPerfil(p: DatosParaCompletar): string[] {
   if (!p.mayor_de_edad) faltan.push("confirmar que tenés 18 años o más");
   if (p.rol === "companero") {
     if (p.cantidadActividades === 0) faltan.push("las actividades a las que te sumás");
-    if (p.precio_hora_bs === null) faltan.push("tu precio por hora");
     if (!p.horario) faltan.push("tu horario");
   }
+  if (!p.tienePermisos) faltan.push("aceptar las reglas, el uso de tus datos y compartir tu ubicación");
   return faltan;
 }

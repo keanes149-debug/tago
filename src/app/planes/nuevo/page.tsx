@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { FormularioPlan } from "@/components/FormularioPlan";
 import { obtenerMiCuenta } from "@/lib/cuenta/datos";
 import { hoyEnBolivia } from "@/lib/formato";
-import { sumarDias } from "@/lib/planes/esquema";
+import { listarLugaresAprobados } from "@/lib/planes/datos";
 
 export default function PaginaNuevoPlan() {
   return (
@@ -28,5 +28,6 @@ async function Contenido() {
   if (!cuenta) redirect("/ingresar");
   // La base igual lo rechaza; esto es para mostrar la pantalla correcta.
   if (cuenta.perfil.rol !== "cliente" || cuenta.perfil.estado_verificacion !== "verificado") redirect("/cuenta");
-  return <FormularioPlan fechaMinima={sumarDias(hoyEnBolivia(), 1)} />;
+  const lugares = await listarLugaresAprobados();
+  return <FormularioPlan fechaMinima={hoyEnBolivia()} lugares={lugares} />;
 }

@@ -12,7 +12,6 @@ type Fila = {
   celular: string;
   actividad: string;
   zona: string;
-  monto_bs: number;
   creado_en: string;
 };
 
@@ -53,7 +52,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/admin">["sear
 
   let consulta = supabase
     .from("interesados")
-    .select("id, tipo, nombre, celular, actividad, zona, monto_bs, creado_en")
+    .select("id, tipo, nombre, celular, actividad, zona, creado_en")
     .order("creado_en", { ascending: false })
     .limit(500);
   if (filtro !== "todos") consulta = consulta.eq("tipo", filtro);
@@ -123,8 +122,6 @@ function Tarjeta({ persona: p }: { persona: Fila }) {
         <dd>{nombreActividad(p.actividad)}</dd>
         <dt className="text-tinta-500">Zona</dt>
         <dd>{p.zona}</dd>
-        <dt className="text-tinta-500">{esCliente ? "Presupuesto" : "Precio"}</dt>
-        <dd>{p.monto_bs} Bs por hora</dd>
         <dt className="text-tinta-500">Anotado</dt>
         <dd>{formatoFecha.format(new Date(p.creado_en))}</dd>
       </dl>

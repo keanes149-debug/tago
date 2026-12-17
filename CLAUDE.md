@@ -25,11 +25,16 @@ No es una app de citas, ni de parejas, ni de escorts. Esta regla manda sobre cua
 2. Nadie puede pedir ni aceptar una salida sin estar verificado. Un administrador verifica **en persona**.
 3. Solo lugares públicos. Se bloquean casas, hoteles, moteles y viajes con noche incluida.
 4. Las actividades salen de una lista cerrada. No existe la opción "otro".
-5. Toda salida tiene lugar, hora de inicio y hora de fin.
-6. El compañero pone su precio por hora en Bs y su horario, y puede rechazar o irse cuando quiera, sin multa ni castigo.
+5. Toda salida tiene lugar, hora de inicio, hora de fin y la vestimenta del evento (Casual, Elegante sport, Formal o De gala). Puede tener "otro detalle" de hasta 240 letras, con los mismos filtros que el lugar.
+6. **Tarifa fija, igual para todos:** hasta 3 horas, Bs 130; cada hora extra, Bs 35 (una hora empezada se cobra entera). El monto y la comisión los calcula la base de datos y se guardan **al publicar** el plan: no cambian aunque después cambie la tarifa. El compañero pone su horario y puede rechazar o irse cuando quiera, sin multa ni castigo.
 7. La comisión de Tagora la paga el cliente. Nunca se le cobra al compañero.
 8. La app **no recibe ni guarda dinero** en el piloto. El cliente le paga directo al compañero y la app solo registra el monto acordado.
 9. Una denuncia seria suspende la cuenta mientras se revisa.
+10. **Anticipación:** un plan se publica con al menos 2 horas de anticipación. Empieza desde las 7:00, dura como máximo 8 horas y termina a más tardar a las 2:00.
+11. **Horario de atención:** de 8:00 a 22:00, hora de Bolivia (a las 8:00 en punto se puede; a las 22:00 en punto ya no). Si un plan empieza en menos de 12 horas, solo se publica dentro de ese horario. Es configurable (tabla `configuracion`).
+12. **Cierre:** una hora antes del inicio, un plan sin compañero elegido se cancela solo ("vencido") y el cliente ve "No conseguimos compañero esta vez." Con menos de una hora no se puede aceptar ni elegir.
+13. **Lugares ya aprobados:** el administrador mantiene una lista. Si el cliente elige uno, el plan queda aprobado al instante; si escribe otro, lo revisa el administrador. Motel, hotel, alojamiento y depto se rechazan; casa, residencial, departamento, airbnb, domicilio, cabaña, quinta, hostal, habitación y condominio van a revisión.
+14. **Permisos:** cada persona acepta las reglas, el uso de sus datos y compartir su ubicación durante la salida (la base guarda la fecha), más un permiso opcional para recibir avisos. Sin los tres primeros no se verifica la cuenta ni se puede publicar, aceptar o elegir.
 
 ### Actividades permitidas
 
@@ -110,7 +115,9 @@ Cada usuario elige una frase normal que significa peligro. Si la usa, el panel m
 | `perfiles` | Nombre, rol, foto, intereses, idiomas, estado de verificación |
 | `datos_privados` | Teléfono, contacto de emergencia, frase clave |
 | `actividades` | Lista cerrada |
-| `salidas` | Cliente, compañero, actividad, lugar, horas, precio, estado |
+| `salidas` | Cliente, compañero, actividad, lugar, horas, vestimenta, monto y comisión (fijos al publicar), estado |
+| `configuracion` | Una sola fila: tarifa, comisión, horario de atención y plazos |
+| `lugares_aprobados` | Lugares que el administrador ya aprobó (nombre, dirección, activo) |
 | `reportes` | Salida, persona, hora esperada, hora real, respuesta, ubicación |
 | `alertas` | Salida, motivo, paso actual, quién la atendió |
 | `calificaciones` | Nota y comentario de cada lado |
@@ -124,7 +131,7 @@ Trabajar una fase a la vez. No empezar la siguiente sin el OK de Keane.
 
 - Explica qué es Tagora, cómo funciona y las reglas de seguridad.
 - Dos formularios: "Quiero ir acompañado" y "Quiero acompañar".
-- Campos: nombre, celular, actividad, zona, presupuesto o precio por hora, confirmación de que es mayor de 18 y permiso de contacto.
+- Campos: nombre, celular, actividad, zona, confirmación de que es mayor de 18 y permiso de contacto. (Ya no se pregunta presupuesto ni precio: la tarifa es fija.)
 - Lista de interesados para el administrador, protegida con inicio de sesión.
 - **Lista cuando:** se llena desde un celular en menos de un minuto y los datos aparecen en la lista.
 
@@ -149,7 +156,8 @@ Trabajar una fase a la vez. No empezar la siguiente sin el OK de Keane.
 
 No inventar estas respuestas. Preguntarle a Keane cuando hagan falta.
 
-- Porcentaje o monto de la comisión
+- Porcentaje o monto de la comisión (hoy `comisionBs: 0` en `src/config/reglas.ts` y en la tabla `configuracion`; con 0 no se muestra)
+- Si fijar la tarifa cambia la relación laboral con los compañeros (consulta con abogado laboral)
 - Si Tagora necesita permiso como agencia privada de empleo (consulta con abogado laboral)
 - Responsabilidad si un usuario ofrece sexo por la app (consulta con abogado penalista)
 - Textos finales de términos y privacidad, revisados por abogado
